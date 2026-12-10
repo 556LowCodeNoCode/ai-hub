@@ -31,22 +31,7 @@ This use case is the two-hour version compressed to twenty-five minutes — and 
 
 You're going to make a folder on your Desktop and start Claude Code there. Three commands.
 
-**Open the Terminal app.**
-
-<div data-os="mac">
-
-Press ⌘+Space, type "Terminal", and press Enter. (Or open Finder → Applications → Utilities → Terminal.)
-
-</div>
-
-<div data-os="windows">
-
-Open the Start menu (press the Windows key), type "Ubuntu", and press Enter. If you don't see Ubuntu listed, [install WSL first](/start-here/day-1/#d1) — it's a 10-minute one-time setup.
-
-In Ubuntu, `~/Desktop` is a folder inside WSL's Linux home (`/home/<your-Linux-username>/Desktop`) — **not** the Windows desktop you see in File Explorer at `C:\Users\...\Desktop`. That's fine: the files are real and Claude can read and write them. Anywhere this use case says "open in Finder / File Explorer", run `explorer.exe .` from your Ubuntu terminal — Windows opens that exact WSL folder in Explorer.
-
-
-</div>
+**Open Sandbox Connect** and connect to your Sandbox.
 
 You'll see a prompt — the blinking cursor is waiting for you. Type each line below and press Enter after each one.
 

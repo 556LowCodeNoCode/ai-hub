@@ -31,22 +31,7 @@ The mortgage front-line team uses a half-dozen recurring calculations — debt-s
 
 You're going to make a fresh folder on your Desktop and start Claude inside it. Three lines.
 
-**Open the Terminal app.**
-
-<div data-os="mac">
-
-Press ⌘+Space, type "Terminal", and press Enter.
-
-</div>
-
-<div data-os="windows">
-
-Open the Start menu (press the Windows key), type "Ubuntu", and press Enter. If you don't see Ubuntu listed, [install WSL first](/start-here/day-1/#d1).
-
-In Ubuntu, `~/Desktop` is a folder inside WSL's Linux home (`/home/<your-Linux-username>/Desktop`) — **not** the Windows desktop you see in File Explorer at `C:\Users\...\Desktop`. That's fine: the files are real and Claude can read and write them. Anywhere this use case says "open in Finder / File Explorer", run `explorer.exe .` from your Ubuntu terminal — Windows opens that exact WSL folder in Explorer.
-
-
-</div>
+**Open Sandbox Connect** and connect to your Sandbox.
 
 Type each command and press Enter.
 

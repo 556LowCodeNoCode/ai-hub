@@ -443,14 +443,16 @@ const base = import.meta.env.BASE_URL;
         color            var(--hub-dur-fast) var(--hub-ease-out);
     }
     .hub-topnav__links .hub-topnav__modal-link {
-      /* Buttons inherit none of the above by default. */
+      /* Buttons inherit none of the above by default, and Starlight's
+       * unlayered button reset beats this layer: the font properties need
+       * !important to match the links beside it. */
       border: 0;
       background: none;
       cursor: pointer;
-      font: inherit;
-      font-family: var(--hub-type-body);
-      font-size: var(--hub-fs-sm);
-      font-weight: var(--hub-fw-medium);
+      font-family: var(--hub-type-body) !important;
+      font-size: var(--hub-fs-sm) !important;
+      font-weight: var(--hub-fw-medium) !important;
+      line-height: inherit !important;
       color: var(--hub-color-fg-secondary);
       appearance: none;
     }

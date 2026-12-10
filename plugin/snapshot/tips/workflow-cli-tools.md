@@ -15,12 +15,7 @@ A surprise that lands for most newcomers: Claude doesn't need a fancy integratio
 
 **`gh` (GitHub CLI)** — the single highest-leverage one for most teams.
 
-```
-brew install gh    # macOS
-sudo apt install gh    # Ubuntu / WSL
-```
-
-Then `gh auth login` once. From that point on, Claude can:
+If it isn't on your Sandbox yet, ask Claude to install it. Then `gh auth login` once. From that point on, Claude can:
 
 - Read a PR: `gh pr view 142`
 - Read the diff: `gh pr diff 142`

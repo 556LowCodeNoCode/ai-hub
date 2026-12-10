@@ -19,7 +19,7 @@ The shells you will meet:
 
 - **Bash** — the default on most Linux systems and older macOS systems. Still the most common shell in tutorials and Claude Code documentation.
 - **zsh** — the default on modern macOS. Behaves like Bash for everyday commands; you usually do not need to know the difference.
-- **PowerShell** — the default on Windows. Different syntax from Bash; the team avoids it for Claude Code work and uses WSL (which gives you Bash) instead.
+- **PowerShell** — the default on Windows. Different syntax from Bash; you won't need it, because your Sandbox gives you Bash.
 
 When you read "open a shell" or "in a shell, run X" in any tutorial, it means "open a terminal and type X at the prompt". The two terms are used loosely and interchangeably in conversation, even though they technically refer to different things.
 

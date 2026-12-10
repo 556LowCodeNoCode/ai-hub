@@ -15,7 +15,7 @@ aliases: ["terminals", "terminal window", "terminal app"]
 
 A terminal is the window where you type commands instead of clicking icons. It is the oldest interface in computing and where developers and Claude Code do most of their work.
 
-On macOS, the default is **Terminal.app** (Applications then Utilities then Terminal). Other popular ones: cmux, Ghostty, iTerm2, Warp. On Windows, your terminal lives inside WSL by default. On Linux, you have already used one.
+For Claude Code work, your terminal is the one you get when you connect to your Sandbox through Sandbox Connect, on Windows and Mac alike.
 
 What you see inside a terminal:
 

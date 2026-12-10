@@ -26,4 +26,4 @@ The handful of commands you'll see Claude run on day 1:
 
 You don't need to know Bash deeply. When you run `claude --dangerously-skip-permissions` and ask Claude to "list every Python file in this folder" or "rename these images", it speaks Bash on your behalf. The skill is recognising what the commands do well enough to spot the one that surprises you. If a Bash command shows up in a session that you don't understand, ask Claude what it does before approving it.
 
-On Windows, the equivalent is PowerShell or — preferably — a Bash-style shell inside WSL.
+Your Sandbox runs Bash, whether your laptop is Windows or Mac.

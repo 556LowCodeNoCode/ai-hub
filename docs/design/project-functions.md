@@ -57,7 +57,7 @@ Bank colleagues are starting with Claude Code over the next 6–12 months. The A
 
 | ID | Requirement | Priority | Requests | Status |
 |---|---|---|---|---|
-| BR-01 | A newcomer can follow a guided start: the Foundations mental models, then a six-step Day 1 setup, from a homepage that sends newcomers and experienced users their separate ways. | Must | — | Done |
+| BR-01 | A newcomer can follow a guided start: the Foundations mental models, then a five-step Day 1 start through the Sandbox, from a homepage that sends newcomers and experienced users their separate ways. | Must | — | Done |
 | BR-02 | Colleagues can follow worked examples of real bank tasks, grouped by business unit, with Mac and Windows instructions and a way to check Claude's work. | Must | — | Done |
 | BR-03 | Colleagues can browse tips by topic and narrow them to beginner or advanced. | Must | — | Done |
 | BR-04 | Colleagues can browse a catalog of vetted Claude Code skills, see where each comes from, and get the exact steps to install and use it. | Must | — | Done |
@@ -80,7 +80,7 @@ Bank colleagues are starting with Claude Code over the next 6–12 months. The A
 
 Not provided yet. The owner's own checks so far:
 - the site renders on GitHub Pages with every section reachable;
-- the Day 1 journey shows all six steps;
+- the Day 1 journey shows all five steps;
 - a signed-in user can pin an item and see it on My Pins;
 - the plugin installs with one command, and the `/hub-*` commands answer.
 

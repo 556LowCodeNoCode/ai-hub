@@ -29,22 +29,7 @@ This use case is that twenty minutes — and the query you save at the end is re
 
 ## Step 1 — Build the workspace
 
-**Open the Terminal app.**
-
-<div data-os="mac">
-
-Press ⌘+Space, type "Terminal", and press Enter.
-
-</div>
-
-<div data-os="windows">
-
-Open the Start menu (press the Windows key), type "Ubuntu", and press Enter. If you don't see Ubuntu listed, [install WSL first](/start-here/day-1/#d1).
-
-In Ubuntu, `~/Desktop` is a folder inside WSL's Linux home (`/home/<your-Linux-username>/Desktop`) — **not** the Windows desktop you see in File Explorer at `C:\Users\...\Desktop`. That's fine: the files are real and Claude can read and write them. Anywhere this use case says "open in Finder / File Explorer", run `explorer.exe .` from your Ubuntu terminal — Windows opens that exact WSL folder in Explorer.
-
-
-</div>
+**Open Sandbox Connect** and connect to your Sandbox.
 
 Type each line:
 
@@ -195,6 +180,6 @@ Reading the query line by line (Step 4) catches the obvious. The subtle bugs —
 >
 > Adapt `query.sql` to SQLite syntax where needed, run it with `sqlite3`, show me the results, and walk me through whether each edge case behaved as expected.
 
-Claude builds the database, runs the query, and shows you real rows coming back — including the proof that the exactly-25 customer was excluded. (`sqlite3` is preinstalled on macOS; on Ubuntu/WSL, Claude will offer to install it — say yes.)
+Claude builds the database, runs the query, and shows you real rows coming back — including the proof that the exactly-25 customer was excluded. (If `sqlite3` isn't on your Sandbox yet, Claude will offer to install it — say yes.)
 
 This is the strongest verification habit in the whole hub: **don't review logic, execute it**. A query that produced the right answer on a database you can hold in one hand earns its run against twelve million rows.

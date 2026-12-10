@@ -19,7 +19,7 @@ The five forms you'll meet on day 1:
 
 - `cd my-project` — go into the folder `my-project` (which has to exist in the current folder).
 - `cd /Users/suzy/code/my-project` — go to an absolute path. Works from anywhere.
-- `cd ~` — go to your home folder (where your user lives — `/Users/suzy` on Mac, `/home/suzy` on Linux/WSL).
+- `cd ~` — go to your home folder (where your user lives — `/Users/suzy` on Mac, `/home/suzy` on Linux).
 - `cd ..` — go up one folder.
 - `cd -` — go back to the previous folder you were in.
 

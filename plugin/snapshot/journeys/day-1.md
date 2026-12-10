@@ -8,18 +8,22 @@ authored: "2026-05-19"
 last_reviewed: "2026-06-09"
 external_link: null
 deeper_link: null
-ai_summary: A six-step walkthrough for someone who just got Claude Code access — terminal, install, GitHub account, first session, control keys, CLAUDE.md. Designed to be done in about an hour.
+ai_summary: A five-step walkthrough for someone who just got Claude Code access — Sandbox Connect, GitHub account, first session, CLAUDE.md, control keys. Designed to be done in about an hour.
 ---
 
-You just got Claude Code. Here's the path from "installed" to "actually productive" in about an hour. Six steps. Don't skip any.
+You just got Claude Code. Here's the path from "I have access" to "actually productive" in about an hour. Five steps. Don't skip any.
 
 **You don't need to write code to use this.** If your job is reading requirements, summarising documents, drafting user stories, querying data, sanity-checking artefacts — that's all text in, text out, and Claude Code reads files directly. Specs, exports, meeting notes, JIRA dumps. The Day 1 path below is the same whether you write code or not.
 
 ---
 
-## Step 1 — Open a terminal
+## Step 1 — Open Sandbox Connect
 
-Claude Code is a CLI tool. Before you install it, you need a terminal it runs well in.
+You don't install anything by hand. Claude Code runs in your **Sandbox**: your own cloud machine with Claude Code already on it. You reach it through one desktop app, **Sandbox Connect**, which works on both Windows and Mac.
+
+1. Get Sandbox Connect from the [Sandbox page](https://claude-code-sandbox.azurewebsites.net/).
+2. Open it and follow what it tells you. The app walks you through the setup itself.
+3. When it says you're connected, you're in. That's where every command in this hub gets typed.
 
 > **Vocabulary check — four words you'll see throughout.**
 >
@@ -30,116 +34,9 @@ Claude Code is a CLI tool. Before you install it, you need a terminal it runs we
 >
 > One line: *Terminal is the window. Shell is the brain. CLI is anything you type instead of click. Slash command is a shortcut inside a CLI tool.*
 
-### On a Mac
-
-The default [Terminal.app](https://support.apple.com/en-gb/guide/terminal/welcome/mac) (Applications → Utilities → Terminal) is fine for Day 1. If you want something nicer, popular choices are:
-
-- [cmux](https://cmux.com/) — a newer macOS terminal purpose-built for AI coding agents (vertical tabs per session, agent notifications, built-in browser pane)
-- [Ghostty](https://ghostty.org/) — fast, modern, opinionated
-- [Warp](https://www.warp.dev/) — has its own AI features (skip those; you're using Claude Code)
-- [iTerm2](https://iterm2.com/) — the long-standing alternative, free
-
-Open whichever you pick and you'll see a prompt — that's all you need to continue.
-
-### On Windows — read this carefully
-
-The whole Claude Code workflow assumes a Bash-style shell. On Windows that means **WSL** (Windows Subsystem for Linux) — Microsoft's first-party way of running a Linux environment inside Windows. PowerShell works in a pinch but you'll fight the tooling. WSL is the path to take.
-
-**The one-line install (Windows 10 build 19041+ or Windows 11, admin rights):**
-
-Open *PowerShell as Administrator* and run:
-
-```
-wsl --install
-```
-
-That single command installs WSL 2, the virtualization layer it depends on, and Ubuntu by default. Reboot when prompted. After reboot, an Ubuntu window pops up and asks you to pick a username and password — these are your *Linux* credentials, separate from your Windows login.
-
-Then install [Windows Terminal](https://learn.microsoft.com/en-us/windows/terminal/install) — it's the cleanest app for running Ubuntu/WSL day-to-day. Pick "Ubuntu" as the profile and you're done.
-
-Full Microsoft instructions, including the manual install path for older Windows builds and alternative distributions: [learn.microsoft.com/windows/wsl/install](https://learn.microsoft.com/en-us/windows/wsl/install).
-
-**If `wsl --install` fails or you don't have admin rights:**
-
-- *"WslRegisterDistribution failed with error 0x80370102"* — virtualization is disabled in BIOS. Needs an IT/firmware change.
-- *"The Microsoft Store is unavailable"* — Store installs are blocked by policy. Microsoft ships offline WSL installer packages (`.msi`) — ask IT for the offline installer.
-- *"Permission denied" when running `sudo`* — you skipped the username/password step on first Ubuntu launch. Run `wsl --shutdown` then re-open Ubuntu to be re-prompted.
-- *No admin rights at all* — file a request with IT to enable WSL. It's a one-time policy change, not an ongoing exception. While you wait, [Git for Windows](https://git-scm.com/download/win) ships a Bash shell that handles `cd`, `ls`, `gh`, and most basic commands — enough to read along with the next steps.
-
-If none of those help, the [Microsoft WSL troubleshooting guide](https://learn.microsoft.com/en-us/windows/wsl/troubleshooting) covers the long tail — most exotic errors have a known fix documented there.
-
-**One thing to internalise before you move on.** From here forward, every command in this hub — `mkdir`, `cd`, `~/Desktop/foo`, `cp`, `gh`, `claude` — assumes you're typing it **inside Ubuntu/WSL**, not in PowerShell or Command Prompt. The use cases later will say things like `mkdir ~/Desktop/replies-today`. That's Linux syntax. Open the Ubuntu window, type it literally, and it just works. If you ever wonder "is this for me?" because you're on a Windows laptop — yes, it's for you. You're on Linux now, via WSL. The Mac/Windows toggle you'll see on each use case page only diverges in two spots — *how to open a terminal* and *how to open a folder in the file manager* — because those are the only places the two operating systems genuinely differ. The commands in between are the same.
-
 ---
 
-## Step 2 — Install Claude Code
-
-Claude Code is published as an npm package, so you need Node.js installed first. Two paths depending on your platform.
-
-### On Mac, Linux, or inside WSL
-
-The cleanest way to install Node is via [**nvm**](https://github.com/nvm-sh/nvm) (Node Version Manager) — it keeps Node out of system folders and makes upgrades painless.
-
-```
-curl -o- https://raw.githubusercontent.com/nvm-sh/nvm/master/install.sh | bash
-source ~/.bashrc       # or `source ~/.zshrc` on Mac
-nvm install --lts      # installs the latest LTS Node
-```
-
-Verify:
-
-```
-node -v
-npm -v
-```
-
-Then install Claude Code globally via npm:
-
-```
-npm install -g @anthropic-ai/claude-code
-```
-
-### On native Windows (no WSL)
-
-This is a read-along fallback for the rare case where WSL is genuinely blocked on your machine. Claude Code will launch from PowerShell, but the rest of this hub — every use case, every example — assumes Ubuntu/WSL syntax. You'll be translating `~/Desktop/foo` to `$env:USERPROFILE\Desktop\foo` and bumping into rough edges around quoting, MCP servers, and a few CLI flags. Most colleagues who start here end up installing WSL within a week. **If you can use WSL, use it.**
-
-If you really can't, install [Node.js LTS](https://nodejs.org/en/download) via the official installer (or via [`winget install OpenJS.NodeJS.LTS`](https://learn.microsoft.com/en-us/windows/package-manager/winget/) in PowerShell), then:
-
-```
-npm install -g @anthropic-ai/claude-code
-```
-
-### Pick a provider on first run
-
-Type `claude` once. The first thing it asks is *which backend to use* — i.e. who's actually running the model. Claude Code supports four:
-
-| Provider | When to pick it |
-|---|---|
-| **Claude.ai login** | The default. Sign in with your Claude account; works out of the box. Best for personal exploration and most teams. |
-| **Anthropic API key** | If your team gives you an API key directly. |
-| **AWS Bedrock** | If your organisation routes through Bedrock for governance. Needs AWS credentials and a region. |
-| **Google Vertex AI** | If your organisation routes through Vertex. Needs the [gcloud CLI](https://cloud.google.com/sdk/docs/install) + a project ID. |
-
-If you're not sure, pick **Claude.ai login** — you can always switch later.
-
-**If your organisation routes through Bedrock or Vertex**, the shape is the same regardless of the team:
-
-1. **Authenticate the cloud SDK first.** For Vertex: `gcloud auth application-default login` (install the [gcloud CLI](https://cloud.google.com/sdk/docs/install) if you don't have it). For Bedrock: `aws configure` with credentials from your team.
-2. **Set the environment variables Claude Code reads before launching.** For Vertex:
-   ```
-   export CLAUDE_CODE_USE_VERTEX=1
-   export CLOUD_ML_REGION=<your-region>
-   export ANTHROPIC_VERTEX_PROJECT_ID=<your-project-id>
-   export ANTHROPIC_MODEL=<your-model-id>
-   ```
-   For Bedrock, the equivalents are `CLAUDE_CODE_USE_BEDROCK=1` plus your AWS region and model identifier. The exact region, project ID, and model ID come from your team's internal setup guide.
-3. **Launch:** `claude`.
-
-Full provider documentation, with the up-to-date model identifiers for each backend: [docs.claude.com/en/docs/claude-code](https://docs.claude.com/en/docs/claude-code).
-
----
-
-## Step 3 — Get a GitHub account
+## Step 2 — Get a GitHub account
 
 **Do I need a GitHub account?** Yes — but don't worry. You don't need to "be a coder" to have one, and Claude Code does the heavy lifting from here. `gh` (the GitHub CLI) is what Claude uses under the hood every time it touches GitHub. You'll see commands like `gh pr create` or `gh repo clone` flash past in sessions — you don't have to type them. Claude proposes, you approve.
 
@@ -155,21 +52,17 @@ Full provider documentation, with the up-to-date model identifiers for each back
 **What to do:**
 
 1. Go to [github.com](https://github.com/) and sign up. **Any email works** — work or personal, whichever you prefer. For 2FA, prefer an authenticator app over SMS. Pick a username with your real name — this is a professional account, not a hobby one.
-2. Install the GitHub CLI ([cli.github.com/manual/installation](https://cli.github.com/manual/installation)):
-   - **Mac:** `brew install gh`
-   - **WSL Ubuntu / Linux:** `sudo apt update && sudo apt install -y gh`
-   - **Native Windows:** `winget install --id GitHub.cli`
-3. Authenticate:
+2. Authenticate, in your Sandbox:
    ```
    gh auth login
    ```
    Pick `GitHub.com` → `HTTPS` → `Login with a web browser`. Copy the code it shows, hit return, log in in the browser. Done.
 
-If anything in those three steps confuses you, just ask Claude: *"walk me through setting up my GitHub account."* It does this all day long.
+If anything in those two steps confuses you, just ask Claude: *"walk me through setting up my GitHub account."* It does this all day long.
 
 ---
 
-## Step 4 — Start your first session
+## Step 3 — Start your first session
 
 **A note before you type `claude`.** Claude operates on whatever folder you `cd` into — that folder is its playground, the only place it can read files, run commands, or make changes. **Don't run `claude` in your home directory** or anywhere generic — you'd be handing it the keys to your entire user account. Create (or pick) a dedicated folder that scopes Claude to one project at a time. That discipline is what keeps it useful and out of trouble.
 
@@ -211,7 +104,7 @@ To resume a previous session: `claude --continue` (or `claude -c`).
 
 Everything above happens in a folder on your machine. That's fine forever — you don't need GitHub to *use* Claude Code.
 
-When you do want to share, back up, or collaborate on a folder, the mechanism is GitHub. And since you ran `gh auth login` back in Step 3, **Claude can already talk to GitHub on your behalf** — you don't have to memorise the `git` and `gh` commands. Just ask:
+When you do want to share, back up, or collaborate on a folder, the mechanism is GitHub. And since you ran `gh auth login` back in Step 2, **Claude can already talk to GitHub on your behalf** — you don't have to memorise the `git` and `gh` commands. Just ask:
 
 > *"create a GitHub repo for this folder and push it"*
 
@@ -230,7 +123,7 @@ Commits are cheap; you can make ten of them before pushing once. Push when you a
 
 ---
 
-## Step 5 — Write your `CLAUDE.md`
+## Step 4 — Write your `CLAUDE.md`
 
 **The story that sells it.** Two folders, identical spreadsheet inside — say, a list of loan applications. Same one-line prompt typed in each: *"analyse this and give me a report."*
 
@@ -254,7 +147,7 @@ If it gets bigger, don't bloat it — reference other docs from it: scope, out-o
 
 ---
 
-## Step 6 — Learn the control keys
+## Step 5 — Learn the control keys
 
 You'll need these in your first hour:
 

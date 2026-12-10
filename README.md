@@ -8,7 +8,7 @@ A Claude Code knowledge hub for bank colleagues: *what I wish I knew a year ago*
 
 Colleagues new to Claude Code get one place for what the AI unit learned the hard way:
 
-- **Foundations** and a six-step **Day 1** setup;
+- **Foundations** and a five-step **Day 1** start;
 - **Use Cases:** worked examples of bank tasks, by business unit, for Mac and Windows;
 - **Tips**, by topic, including **Shortcuts**: every key combo explained in a pop-up wherever it appears;
 - **Skills:** vetted Claude Code skills with exact install steps, marked as built at the bank, official from Anthropic, or community;

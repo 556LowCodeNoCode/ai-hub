@@ -23,4 +23,4 @@ Why use the Sandbox instead of running Claude on your laptop:
 - **Lost or stolen laptop = nothing on disk + one click to revoke access.**
 - **No install gymnastics.** Claude Code, Docker, Node + pnpm, Python via uv, Playwright, and Git all come pre-loaded.
 
-When to skip the Sandbox: public OSS work, hackathon side projects, throwaway examples where you're just learning Claude. For "anything you'd hesitate to paste into a public chatbot", reach for the Sandbox. The full setup walkthrough is shipping later this week — until then, the [Day 1](/start-here/day-1/) page carries the heads-up.
+When to skip the Sandbox: public OSS work, hackathon side projects, throwaway examples where you're just learning Claude. For "anything you'd hesitate to paste into a public chatbot", reach for the Sandbox. Setup is done by Sandbox Connect itself, on Windows and Mac: open the app and follow it. [Day 1](/start-here/day-1/) picks up from there.

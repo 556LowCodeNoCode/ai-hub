@@ -488,16 +488,6 @@
       ]
     },
     {
-      "slug": "wsl",
-      "title": "WSL",
-      "audience": "beginner",
-      "topics": [
-        "shell",
-        "windows",
-        "infrastructure"
-      ]
-    },
-    {
       "slug": "yaml",
       "title": "YAML",
       "audience": "beginner",

@@ -15,7 +15,7 @@ When the problem is visual — a misaligned button, a chart that's not rendering
 
 **macOS:** ⌃⇧⌘4 puts the screenshot on the clipboard. Then **Ctrl + V** (not ⌘V!) pastes it into Claude Code. Yes, Ctrl, not Command — this trips people up the first time.
 
-**Windows / WSL:** save the screenshot to a file first, then drag-and-drop it into the terminal window.
+**Windows:** save the screenshot to a file first, then drag-and-drop it into the terminal window.
 
 Same applies to error messages: paste the actual stack trace, not "I got an error". Same applies to console output: paste it, don't paraphrase. The fewer lossy human-translation hops, the better.
 

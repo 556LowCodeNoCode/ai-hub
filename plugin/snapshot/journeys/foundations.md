@@ -175,4 +175,4 @@ Many teams end up running two tools side-by-side: Claude Code for hard problems,
 
 ---
 
-You're now equipped with the mental models. Move on to **Day 1** when you're ready to actually install Claude Code and run your first session — five concrete steps, about thirty minutes, you'll be productive by the end of it.
+You're now equipped with the mental models. Move on to **Day 1** when you're ready to open your Sandbox and run your first session — five concrete steps, about thirty minutes, you'll be productive by the end of it.

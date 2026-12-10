@@ -28,7 +28,7 @@ A few more you'll meet by accident, so meet them on purpose instead:
 
 - **Shift+Tab** — cycles the permission mode (see the permission-modes tip).
 - **Alt+P** — model picker. **Alt+O** — fast mode.
-- **Ctrl+V** — paste an image straight into the prompt. On Windows and WSL that's **Alt+V**.
+- **Ctrl+V** — paste an image straight into the prompt. On Windows that's **Alt+V**.
 - **Esc Esc** — clears the input box. Press it when the prompt is a mess and you want a clean start.
 
 And three characters that are technically not shortcuts but behave like them, shown in Claude Code's own hint strip:

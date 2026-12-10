@@ -17,10 +17,8 @@ aliases: []
 
 One-time setup:
 
-- **macOS:** `brew install gh`
-- **WSL / Linux:** `sudo apt install gh`
-- **PowerShell:** `winget install --id GitHub.cli`
-- Then: `gh auth login` (opens a browser, one-time)
+- `gh auth login` (opens a browser, one-time)
+- If `gh` isn't on your Sandbox yet, ask Claude to install it.
 
 Useful commands worth knowing by name:
 
