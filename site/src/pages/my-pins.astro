@@ -1,0 +1,1562 @@
+---
+// site/src/pages/my-pins.astro
+//
+// /my-pins/ — the per-user pinned-items dashboard (F-P11, project-design.md §P.4.4).
+//
+// Server-side render: two static panels (anonymous + signed-in skeleton) plus
+// a loading state. The client `<script>` reads auth state, hydrates the
+// signed-in panel by joining the user's gist favourites with the build-time
+// pin indices (one /_data/<type>-index.json per type, emitted by
+// scripts/build-pin-index.ts), and wires Unpin buttons through gist.ts.
+//
+// No raw fetch calls in this file — all gist + pin-index access is via the
+// shared lib modules.
+//
+// Phase 6 / P4.H — Personalization Surfaces (Coder-H). Visual chrome migrated
+// onto MarketingShell + primitives. The 14 data-* hooks, 2 ARIA-labelled
+// section IDs, role="alert", and the entire <script> block are preserved
+// bit-for-bit (AC23 + AC34). See project-design.md §S.13.10.10.
+
+import MarketingShell from '../components/MarketingShell.astro';
+
+// Pin-type label map — used by client JS via a JSON data island so we have
+// one source of truth for type → display label.
+const PIN_TYPE_LABELS = {
+  skill: 'Skills',
+  tip: 'Tips',
+  'use-case': 'Use cases',
+  news: 'News',
+  'journey-step': 'Journey',
+  glossary: 'Glossary',
+} as const;
+---
+
+<MarketingShell
+  title="My Pins"
+  description="Your personal pinned-items dashboard. Pins live in your own GitHub gist (unlisted) — they are not shared with the team."
+  surfaceId="my-pins"
+  width="full"
+  hero="none"
+>
+  {/* 2026-05-25 — hero matches /start-here/foundations/ (UAT image #17):
+      `.hero hero--stack` is the full-width single-column hero used by the
+      reader-mode marketing pages. Larger serif title, lede directly below,
+      no 2-column split. */}
+  <section class="hero hero--stack">
+    <div class="wrap">
+      <div class="hero__intro">
+        <h1 class="hero__title">My <em>Pins</em></h1>
+        <p class="hero__lede">
+          Your personal pinned-items dashboard. Pins live in your own GitHub
+          gist (unlisted) — they are not shared with the team.
+        </p>
+      </div>
+    </div>
+  </section>
+
+  {/* No `.section` wrapper — that class injects 3.5rem padding-block which
+      created the gigantic empty gap UAT image #18 flagged. Plain wrapper. */}
+  <div class="my-pins__body">
+    <div class="wrap" style="display: grid; gap: 1.5rem;">
+    {/* Loading state — visible by default, hidden by the script once auth
+        state is determined. Plain wrapper (no Section chrome) so [hidden]
+        collapses the whole block to zero height; the .my-pins__loading[hidden]
+        rule defeats the CSS display:flex specificity issue. */}
+    <div class="my-pins__loading" data-my-pins-loading aria-busy="true">
+      <span class="my-pins__skeleton" aria-hidden="true"></span>
+      <span class="my-pins__skeleton" aria-hidden="true"></span>
+      <span class="my-pins__skeleton" aria-hidden="true"></span>
+      <p class="sr-only">Loading your pins…</p>
+    </div>
+
+    {/* Anonymous panel — 2-column layout (UAT image #18 redesign):
+        LEFT  = headline, lede, primary CTA, "no account?" footnote
+        RIGHT = four FAQ mini-cards with numeric markers
+        Single-column on narrow viewports. */}
+    <section
+      class="my-pins__anonymous"
+      data-my-pins-anonymous
+      hidden
+      aria-labelledby="my-pins-anon-heading"
+    >
+      {/* Rejection banner — only visible when the previous session ended
+          because GitHub rejected the stored token (TokenInvalidError). The
+          script flips it on by reading auth.wasTokenRejected(). Reading
+          this is what turns "the site forgot me" into a clear next step. */}
+      <div
+        class="my-pins__rejection-banner"
+        data-my-pins-rejection-banner
+        role="status"
+        hidden
+      >
+        <div class="my-pins__rejection-body">
+          <p class="my-pins__rejection-headline">
+            Your previous token was rejected by GitHub — most likely it expired.
+          </p>
+          <p class="my-pins__rejection-lede">
+            GitHub personal access tokens expire by default. Generate a new
+            one and pick <strong>“No expiration”</strong> this time so you
+            don’t have to do this again.
+          </p>
+        </div>
+        <div class="my-pins__rejection-actions">
+          <button
+            type="button"
+            class="my-pins__rejection-signin"
+            data-my-pins-rejection-signin
+          >
+            Sign in again
+          </button>
+          <button
+            type="button"
+            class="my-pins__rejection-dismiss"
+            data-my-pins-rejection-dismiss
+            aria-label="Dismiss this notice"
+          >
+            Dismiss
+          </button>
+        </div>
+      </div>
+
+      <div class="my-pins__anon-grid">
+        <div class="my-pins__anon-main">
+          <span class="my-pins__anon-eyebrow">Sign in</span>
+          <h2 id="my-pins-anon-heading" class="my-pins__anon-heading">
+            Sign in to see your pins
+          </h2>
+          <p class="my-pins__anon-lede">
+            Pinning is per-user and lives in your own private GitHub gist —
+            never on our server, never shared with the team.
+          </p>
+          <button
+            type="button"
+            class="my-pins__signin-btn"
+            data-my-pins-signin
+          >
+            Sign in with a GitHub PAT
+          </button>
+          <p class="my-pins__anon-foot">
+            No GitHub account? Pinning is optional — you can browse,
+            search, and read everything on the site without signing in.
+          </p>
+        </div>
+
+        <aside class="my-pins__anon-faq" aria-labelledby="my-pins-faq-heading">
+          <h3 id="my-pins-faq-heading" class="my-pins__anon-faq-heading">
+            First time? Here's what's going on
+          </h3>
+          <div class="my-pins__faq-list">
+            <div class="my-pins__faq-item">
+              <span class="my-pins__faq-num" aria-hidden="true">01</span>
+              <div class="my-pins__faq-body">
+                <h4>What's a PAT?</h4>
+                <p>
+                  A <strong>Personal Access Token</strong> — a long string
+                  that lets a site act on your behalf without your password.
+                  Like an app-specific password you can revoke any time.
+                </p>
+              </div>
+            </div>
+            <div class="my-pins__faq-item">
+              <span class="my-pins__faq-num" aria-hidden="true">02</span>
+              <div class="my-pins__faq-body">
+                <h4>Why does this site need one?</h4>
+                <p>
+                  So your pins live in <em>your own</em> gist — not on our
+                  server. Nothing about you is stored centrally.
+                </p>
+              </div>
+            </div>
+            <div class="my-pins__faq-item">
+              <span class="my-pins__faq-num" aria-hidden="true">03</span>
+              <div class="my-pins__faq-body">
+                <h4>Is it safe?</h4>
+                <p>
+                  Token is scoped to <code>gist</code> only — it can't see
+                  your code, repos, or settings. Revoke any time at
+                  <a
+                    href="https://github.com/settings/tokens"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >github.com/settings/tokens</a>.
+                </p>
+              </div>
+            </div>
+            <div class="my-pins__faq-item">
+              <span class="my-pins__faq-num" aria-hidden="true">04</span>
+              <div class="my-pins__faq-body">
+                <h4>Where does it live?</h4>
+                <p>
+                  In your browser's local storage. It never leaves your
+                  machine except when the site talks to GitHub's API.
+                </p>
+              </div>
+            </div>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    {/* Signed-in panel — populated by the script. One unified grid of pin
+        cards, with a filter chip row above that lights up only for types
+        the user actually has pinned. */}
+    <section
+      class="my-pins__signed-in"
+      data-my-pins-signed-in
+      hidden
+      aria-labelledby="my-pins-signed-in-heading"
+    >
+      <h2 id="my-pins-signed-in-heading" class="sr-only">Your pinned items</h2>
+
+      <div style="display: grid; gap: 1.5rem;">
+        {/* Library header strip — sits directly under the hero so the page
+            doesn't dump filter chips into empty space. Two-row layout:
+            eyebrow + count summary on the left, filter chips on the right
+            (wraps below on narrow viewports). */}
+        <div class="my-pins__library-header" data-my-pins-library-header hidden>
+          <div class="my-pins__library-intro">
+            <p class="my-pins__library-eyebrow">Your library</p>
+            <p class="my-pins__library-stats" data-my-pins-stats></p>
+          </div>
+          {/* Filter chip row — emitted by JS based on pin counts. */}
+          <div class="my-pins__filters" data-my-pins-filters role="tablist" aria-label="Filter pins by type" hidden></div>
+        </div>
+
+        {/* Empty state — friendly invite when the gist has zero favourites. */}
+        <div data-my-pins-empty hidden class="my-pins__empty">
+          <p class="my-pins__empty-headline">
+            You haven't pinned anything yet.
+          </p>
+          <p class="my-pins__empty-body">
+            Click the pin button on any item across the site to save it here.
+            A good place to start:
+          </p>
+          <div class="my-pins__empty-chips">
+            <a class="my-pins__empty-chip" href="/skills/">Skills</a>
+            <a class="my-pins__empty-chip" href="/tips/">Tips</a>
+            <a class="my-pins__empty-chip" href="/glossary/">Glossary</a>
+          </div>
+        </div>
+
+        <p
+          data-my-pins-error
+          hidden
+          class="my-pins__error"
+          role="alert"
+        ></p>
+
+        {/* Unified pin grid — JS appends <li class="my-pins__card"> here. */}
+        <ul class="my-pins__grid" data-pin-list aria-live="polite"></ul>
+      </div>
+    </section>
+
+    {/* Privacy footer — single quiet line at the bottom of the page. */}
+    <p class="my-pins__privacy" aria-label="Privacy">
+      Pins live in your own unlisted GitHub gist — not shared with the team.
+      <a
+        href="https://github.com/settings/tokens"
+        target="_blank"
+        rel="noopener noreferrer"
+      >Manage tokens</a> to revoke access.
+    </p>
+    </div>
+  </div>
+</MarketingShell>
+
+<script
+  type="application/json"
+  id="hub-my-pins-type-labels"
+  set:html={JSON.stringify(PIN_TYPE_LABELS)}
+/>
+
+<style is:global>
+  /* `is:global` is load-bearing here — every selector in this block targets
+     `.my-pins__*` (server-rendered shell + JS-created cards/chips). Without
+     it, Astro adds `[data-astro-cid-…]` to each selector and the dynamic
+     elements (built in the <script> below via document.createElement) miss
+     the styles entirely. Namespace prefix keeps the global scope safe. */
+  @layer hub.components {
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+
+    /* The Lede primitive ships with max-width: 56ch for readable measure on
+       prose-heavy pages. On the my-pins surface we want the hero lede to span
+       the full container width as a single line — scope the override via
+       the [data-surface] attribute so other ledes elsewhere are untouched. */
+    .hub-marketing[data-surface='my-pins'] .hub-lede {
+      max-width: none;
+    }
+
+    /* Loading state — opacity-pulsing skeleton placeholders. The explicit
+       [hidden] override is required because `display: flex` here would
+       otherwise win specificity against the browser-default hidden rule. */
+    .my-pins__loading {
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+      padding-block: 1.25rem 0.5rem;
+    }
+    .my-pins__loading[hidden] {
+      display: none;
+    }
+    .my-pins__skeleton {
+      display: block;
+      height: 1rem;
+      border-radius: var(--hub-r-sm, 4px);
+      background: var(--hub-surface-2, var(--hub-color-bg-elevated, #eef2f7));
+      animation: hub-skeleton-pulse 1.5s ease-in-out infinite;
+    }
+    .my-pins__skeleton:nth-child(1) { width: 38%; }
+    .my-pins__skeleton:nth-child(2) { width: 52%; }
+    .my-pins__skeleton:nth-child(3) { width: 30%; }
+
+    @keyframes hub-skeleton-pulse {
+      0%, 100% { opacity: 0.45; }
+      50%      { opacity: 0.85; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .my-pins__skeleton { animation: none; opacity: 0.65; }
+    }
+
+    /* Body wrapper — keep the hero→content gap tight. The hero already
+       carries its own bottom padding, so 0.5rem here is enough breath.
+       Bottom keeps a generous 4rem so the privacy footer doesn't crowd
+       the last card. */
+    .my-pins__body {
+      padding-block: 0.5rem 4rem;
+    }
+    /* Reader-mode .hero ships with a heavy bottom padding (+ hairline
+       border on some surfaces) intended for prose pages. On /my-pins the
+       hero is just a name + lede, so we tighten the gap into the library
+       header. Matches the same compaction trick listing pages use. */
+    .hub-marketing[data-surface='my-pins'] .hero--stack {
+      padding-bottom: 0.75rem !important;
+      border-bottom: 0 !important;
+    }
+
+    /* ── Library header strip ─────────────────────────────────────────
+       Top-of-content band that gives the page a clear "library" identity
+       and a count summary instead of orphaned filter chips floating in
+       whitespace. Left column: eyebrow + stats. Right column: filter
+       chips. Stacks vertically below 720px. */
+    .my-pins__library-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 1.25rem 2rem;
+      padding-bottom: 1rem;
+      border-bottom: 1px solid var(--hub-hairline, #e1e6ed);
+    }
+    .my-pins__library-header[hidden] { display: none; }
+    .my-pins__library-intro {
+      display: flex;
+      flex-direction: column;
+      gap: 0.3rem;
+      min-width: 0;
+    }
+    .my-pins__library-eyebrow {
+      margin: 0;
+      font-family: var(--hub-ff-mono, ui-monospace, monospace);
+      font-size: 0.6875rem;
+      font-weight: 600;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--hub-accent, #0a8a7d);
+    }
+    .my-pins__library-stats {
+      margin: 0;
+      font-family: var(--hub-ff-serif, 'Newsreader', Georgia, serif);
+      font-size: 1.15rem;
+      font-weight: 500;
+      line-height: 1.3;
+      letter-spacing: -0.012em;
+      color: var(--hub-ink, #1a2030);
+    }
+    @media (max-width: 720px) {
+      .my-pins__library-header {
+        align-items: stretch;
+        gap: 0.85rem;
+      }
+    }
+
+    /* Token-rejection banner — only renders when the user landed here
+       because GitHub rejected their stored PAT. Amber-tinted "soft warning"
+       palette so it reads as informative rather than alarming. Tells the
+       user exactly why they got logged out + what to pick this time. */
+    .my-pins__rejection-banner {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      align-items: center;
+      gap: 1.5rem;
+      padding: 1.1rem 1.35rem;
+      margin-bottom: 1.5rem;
+      border: 1px solid color-mix(in srgb, #b45309 35%, transparent);
+      border-radius: var(--hub-r-lg, 12px);
+      background: color-mix(in srgb, #fef3c7 60%, var(--hub-bg, #fff));
+      color: var(--hub-ink, #1a2030);
+    }
+    .my-pins__rejection-banner[hidden] { display: none; }
+    @media (max-width: 720px) {
+      .my-pins__rejection-banner {
+        grid-template-columns: 1fr;
+        gap: 0.85rem;
+      }
+    }
+    .my-pins__rejection-body {
+      display: flex;
+      flex-direction: column;
+      gap: 0.3rem;
+      min-width: 0;
+    }
+    .my-pins__rejection-headline {
+      margin: 0;
+      font-family: var(--hub-ff-body);
+      font-size: 0.9375rem;
+      font-weight: 600;
+      color: #78350f;
+      line-height: 1.35;
+    }
+    .my-pins__rejection-lede {
+      margin: 0;
+      font-size: 0.875rem;
+      line-height: 1.5;
+      color: var(--hub-ink-2, #4a5563);
+    }
+    .my-pins__rejection-lede strong {
+      color: var(--hub-ink, #1a2030);
+      font-weight: 600;
+    }
+    .my-pins__rejection-actions {
+      display: flex;
+      gap: 0.5rem;
+      align-items: center;
+      flex-shrink: 0;
+    }
+    .my-pins__rejection-signin {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0.55rem 0.95rem;
+      border-radius: var(--hub-r-md, 8px);
+      border: 1px solid var(--hub-color-accent-strong, #0a8a7d);
+      background: var(--hub-color-accent-strong, #0a8a7d);
+      color: var(--hub-color-fg-on-accent, #fff);
+      font-family: var(--hub-ff-body);
+      font-size: 0.875rem;
+      font-weight: 600;
+      line-height: 1;
+      cursor: pointer;
+      transition: background-color 140ms ease, border-color 140ms ease, transform 140ms ease;
+    }
+    .my-pins__rejection-signin:hover {
+      background: var(--hub-color-accent-hover, #00525c);
+      border-color: var(--hub-color-accent-hover, #00525c);
+      transform: translateY(-1px);
+    }
+    .my-pins__rejection-signin:focus-visible {
+      outline: none;
+      box-shadow: var(--hub-sh-focus-ring);
+    }
+    .my-pins__rejection-dismiss {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0.55rem 0.85rem;
+      border-radius: var(--hub-r-md, 8px);
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--hub-muted, #6b7280);
+      font-family: var(--hub-ff-body);
+      font-size: 0.875rem;
+      font-weight: 500;
+      line-height: 1;
+      cursor: pointer;
+      transition: background-color 140ms ease, color 140ms ease, border-color 140ms ease;
+    }
+    .my-pins__rejection-dismiss:hover {
+      background: var(--hub-surface-2, #f3f4f6);
+      color: var(--hub-ink, #1a2030);
+      border-color: var(--hub-hairline, #e1e6ed);
+    }
+    .my-pins__rejection-dismiss:focus-visible {
+      outline: none;
+      box-shadow: var(--hub-sh-focus-ring);
+    }
+
+    /* 2-column anonymous card: CTA panel on the left, FAQ aside on the
+       right. Single column under 880px. */
+    .my-pins__anon-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+      gap: 2rem;
+      align-items: stretch;
+      padding: 2.25rem;
+      border: 1px solid var(--hub-hairline, #e1e6ed);
+      border-radius: var(--hub-r-lg, 12px);
+      background: var(--hub-bg, #fff);
+      box-shadow: 0 1px 2px rgba(10, 20, 40, 0.02);
+    }
+    @media (max-width: 880px) {
+      .my-pins__anon-grid { grid-template-columns: 1fr; padding: 1.5rem; }
+    }
+
+    /* LEFT — primary CTA panel */
+    .my-pins__anon-main {
+      display: flex;
+      flex-direction: column;
+      gap: 0.85rem;
+      padding-right: 0.5rem;
+    }
+    .my-pins__anon-eyebrow {
+      font-family: var(--hub-ff-mono, ui-monospace, monospace);
+      font-size: 0.6875rem;
+      font-weight: 500;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--hub-accent, #0a8a7d);
+    }
+    .my-pins__anon-heading {
+      margin: 0;
+      font-family: var(--hub-ff-serif, Georgia, serif);
+      font-size: clamp(1.4rem, 2vw, 1.75rem);
+      font-weight: 500;
+      line-height: 1.2;
+      letter-spacing: -0.015em;
+      color: var(--hub-ink, #1a2030);
+      text-wrap: balance;
+    }
+    .my-pins__anon-lede {
+      margin: 0;
+      font-size: 0.9375rem;
+      line-height: 1.55;
+      color: var(--hub-muted, #6b7280);
+    }
+    .my-pins__anon-foot {
+      margin: 0;
+      padding-top: 1rem;
+      border-top: 1px solid var(--hub-hairline, #e1e6ed);
+      font-size: 0.8125rem;
+      line-height: 1.55;
+      color: var(--hub-muted, #6b7280);
+    }
+
+    /* RIGHT — FAQ mini-cards. Numeric markers (01/02/03/04) instead of
+       icons; uniform, calm, doesn't pull focus from the CTA. */
+    .my-pins__anon-faq {
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+      padding-left: 2rem;
+      border-left: 1px solid var(--hub-hairline, #e1e6ed);
+    }
+    @media (max-width: 880px) {
+      .my-pins__anon-faq {
+        padding-left: 0;
+        padding-top: 1.5rem;
+        border-left: 0;
+        border-top: 1px solid var(--hub-hairline, #e1e6ed);
+      }
+    }
+    .my-pins__anon-faq-heading {
+      margin: 0 0 0.25rem;
+      font-family: var(--hub-ff-body);
+      font-size: 0.875rem;
+      font-weight: 600;
+      color: var(--hub-ink, #1a2030);
+      letter-spacing: -0.005em;
+    }
+    .my-pins__faq-list {
+      display: grid;
+      gap: 0.85rem;
+    }
+    .my-pins__faq-item {
+      display: grid;
+      grid-template-columns: 2.4rem 1fr;
+      gap: 0.5rem;
+      align-items: start;
+    }
+    .my-pins__faq-num {
+      font-family: var(--hub-ff-mono, ui-monospace, monospace);
+      font-size: 0.6875rem;
+      font-weight: 500;
+      letter-spacing: 0.08em;
+      color: var(--hub-accent, #0a8a7d);
+      padding-top: 0.15rem;
+    }
+    .my-pins__faq-body { display: grid; gap: 0.15rem; }
+    .my-pins__faq-body h4 {
+      margin: 0;
+      font-family: var(--hub-ff-body);
+      font-size: 0.8125rem;
+      font-weight: 600;
+      color: var(--hub-ink, #1a2030);
+      letter-spacing: -0.003em;
+    }
+    .my-pins__faq-body p {
+      margin: 0;
+      font-size: 0.8125rem;
+      line-height: 1.5;
+      color: var(--hub-muted, #6b7280);
+    }
+    .my-pins__faq-body code {
+      font-family: var(--hub-ff-mono, ui-monospace, monospace);
+      font-size: 0.75rem;
+      padding: 1px 4px;
+      border-radius: 3px;
+      background: var(--hub-surface-2, #f6f8fa);
+      border: 1px solid var(--hub-hairline, #e1e6ed);
+    }
+    .my-pins__faq-body a {
+      color: var(--hub-accent, #0a8a7d);
+      text-decoration: none;
+      border-bottom: 1px solid color-mix(in srgb, var(--hub-accent, #0a8a7d) 40%, transparent);
+    }
+    .my-pins__faq-body a:hover {
+      border-bottom-color: var(--hub-accent, #0a8a7d);
+    }
+
+    .my-pins__empty-chips {
+      display: flex;
+      gap: 0.5rem;
+      flex-wrap: wrap;
+      margin-top: 0.5rem;
+    }
+
+    /* Group heading — single quiet mono eyebrow label. The previous design
+       paired an Eyebrow primitive ABOVE a serif h3 with the same text, which
+       read as duplication. One label per group: small, mono, all-caps. */
+    .my-pins__group-heading {
+      margin: 0;
+      font-family: var(--hub-ff-mono, ui-monospace, monospace);
+      font-size: 0.6875rem;
+      font-weight: 500;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--hub-muted, var(--hub-color-fg-muted, #5b6478));
+      padding-bottom: 0.5rem;
+      border-bottom: 1px solid var(--hub-hairline, var(--hub-color-border-subtle, #e1e6ed));
+    }
+
+    /* PAT explainer — quiet "what / why / safe / don't have" block on the
+       anonymous-state card. Hairline border + muted background so it sits
+       under the headline like a footnote, not a competing CTA. */
+    /* Sign-in button — sized to fit the new 2-column layout. align-self
+       keeps it left-aligned in the flex column. */
+    .my-pins__signin-btn {
+      align-self: flex-start;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: var(--hub-sp-2);
+      padding: 0.75rem 1.25rem;
+      border: 1px solid var(--hub-color-accent-strong);
+      border-radius: var(--hub-r-md);
+      background: var(--hub-color-accent-strong);
+      color: var(--hub-color-fg-on-accent);
+      font-family: var(--hub-type-body);
+      font-size: 0.9375rem;
+      font-weight: var(--hub-fw-semibold);
+      letter-spacing: var(--hub-ls-normal);
+      line-height: 1;
+      cursor: pointer;
+      user-select: none;
+      margin-top: 0.25rem;
+      transition: background-color var(--hub-dur-fast) var(--hub-ease-out),
+                  border-color     var(--hub-dur-fast) var(--hub-ease-out),
+                  transform        var(--hub-dur-fast) var(--hub-ease-out);
+    }
+    .my-pins__signin-btn:hover {
+      background: var(--hub-color-accent-hover);
+      border-color: var(--hub-color-accent-hover);
+      transform: translateY(-1px);
+    }
+    .my-pins__signin-btn:focus-visible {
+      outline: none;
+      box-shadow: var(--hub-sh-focus-ring);
+    }
+
+    /* ── Filter chips ──────────────────────────────────────────────── */
+    .my-pins__filters {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      align-items: center;
+    }
+    .my-pins__filters[hidden] { display: none; }
+    .my-pins__filter-chip {
+      /* !important across every dimension property — Starlight ships its
+         own button/chip rules unlayered, which win the cascade in the
+         deployed build (not in dev) per the documented Starlight gotcha.
+         Without these flags the *pressed* state ends up taller + with a
+         larger label and count bubble than the unpressed state, even
+         though both share this class. See docs/reference/starlight-
+         cascade-gotcha.md. Same pattern as the homepage router-grid fix
+         in DECISIONS 2026-05-25. margin: 0 also kills the .sl-markdown-
+         content sibling-margin rule that would push every chip after
+         the first by 16px. */
+      display: inline-flex !important;
+      align-items: center !important;
+      gap: 0.5rem !important;
+      height: 2.25rem !important;
+      min-height: 2.25rem !important;
+      margin: 0 !important;
+      padding: 0 0.95rem !important;
+      border-radius: 999px !important;
+      border: 1px solid color-mix(in srgb, var(--hub-ink, #1a2030) 14%, transparent);
+      background: var(--hub-bg, #fff);
+      color: var(--hub-ink-2, #4a5563);
+      font-family: var(--hub-ff-body) !important;
+      font-size: 0.8125rem !important;
+      font-weight: 500 !important;
+      line-height: 1 !important;
+      cursor: pointer;
+      box-sizing: border-box !important;
+      transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
+    }
+    /* Inner spans must INHERIT the chip's font-size / line-height. Without
+       these guards a Starlight body rule on `button > span` (or markdown
+       content typography) re-asserts its own font-size and the pressed
+       state visually expands. Belt-and-braces with the chip-level
+       !importants above. */
+    .my-pins__filter-chip > span {
+      font-size: inherit !important;
+      font-weight: inherit !important;
+      line-height: inherit !important;
+      letter-spacing: inherit !important;
+      font-family: inherit !important;
+    }
+    .my-pins__filter-chip:hover {
+      background: var(--hub-surface-2, #eef2f7);
+      border-color: color-mix(in srgb, var(--hub-ink, #1a2030) 30%, transparent);
+      color: var(--hub-ink, #1a2030);
+    }
+    .my-pins__filter-chip[aria-pressed='true'] {
+      background: var(--hub-ink, #1a2030);
+      border-color: var(--hub-ink, #1a2030);
+      color: var(--hub-bg, #fff);
+    }
+    /* Count badge — sits inside the chip on its own small bubble. Sized so
+       it fits comfortably within the chip's fixed 2.25rem height. */
+    .my-pins__filter-chip__count {
+      /* Count bubble — also locked with !important because the parent
+         span-inherit rule above forces it back to chip font-size
+         otherwise. The count needs its OWN slightly smaller mono size. */
+      display: inline-flex !important;
+      align-items: center !important;
+      justify-content: center !important;
+      min-width: 1.375rem !important;
+      height: 1.375rem !important;
+      padding: 0 0.4rem !important;
+      border-radius: 999px !important;
+      background: color-mix(in srgb, var(--hub-ink, #1a2030) 8%, transparent);
+      color: inherit;
+      font-family: var(--hub-ff-mono, ui-monospace, monospace) !important;
+      font-size: 0.6875rem !important;
+      font-weight: 500 !important;
+      line-height: 1 !important;
+      box-sizing: border-box !important;
+    }
+    .my-pins__filter-chip[aria-pressed='true'] .my-pins__filter-chip__count {
+      background: color-mix(in srgb, var(--hub-bg, #fff) 20%, transparent);
+    }
+
+    /* ── Pin grid ──────────────────────────────────────────────────── */
+    .my-pins__grid {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(19rem, 1fr));
+      gap: 1rem;
+    }
+
+    /* ── Pin card ──────────────────────────────────────────────────── */
+    .my-pins__card {
+      /* margin: 0 defeats Starlight's `.sl-markdown-content` sibling-margin
+         rule which would otherwise add 16px to every card after the first
+         and break the grid's symmetric gap. Same fix as the filter chips. */
+      position: relative;
+      margin: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 0.65rem;
+      padding: 1.25rem 1.4rem 1.1rem;
+      border: 1px solid var(--hub-hairline, color-mix(in srgb, var(--hub-ink, #1a2030) 14%, transparent));
+      border-radius: 12px;
+      background: var(--hub-bg, #fff);
+      box-shadow: 0 1px 2px 0 color-mix(in srgb, var(--hub-ink, #1a2030) 4%, transparent);
+      transition: border-color 160ms ease, transform 160ms ease, box-shadow 160ms ease;
+    }
+    .my-pins__card:hover {
+      border-color: color-mix(in srgb, var(--hub-accent, #0a8a7d) 55%, transparent);
+      transform: translateY(-2px);
+      box-shadow: 0 10px 28px -12px color-mix(in srgb, var(--hub-ink, #1a2030) 24%, transparent);
+    }
+    .my-pins__card[data-pin-hidden='true'] {
+      display: none;
+    }
+    .my-pins__card.my-pins__stale {
+      opacity: 0.55;
+      font-style: italic;
+    }
+    /* Click-anywhere: the stretched title-link ::after covers the card.
+       Pin meta + topic pills live above it (z-index:2) so they don't get
+       eaten by the overlay; the × unpin button is positioned absolutely
+       with its own stopPropagation handler. */
+    .my-pins__card--linked { cursor: pointer; }
+    .my-pins__card--linked .my-pins__card-title-link::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      z-index: 1;
+      border-radius: inherit;
+    }
+    .my-pins__card--linked .my-pins__card-eyebrow,
+    .my-pins__card--linked .my-pins__card-pills,
+    .my-pins__card--linked .my-pins__card-meta {
+      position: relative;
+      z-index: 2;
+    }
+    .my-pins__card--linked:focus-within {
+      outline: 2px solid var(--hub-accent, #0a8a7d);
+      outline-offset: 2px;
+    }
+    .my-pins__card--linked .my-pins__card-title-link:focus-visible {
+      outline: none;
+    }
+
+    /* Eyebrow row — mono uppercase, mirrors .listing-row__eyebrow on the
+       tips/skills pages so the card vocabulary stays consistent. */
+    .my-pins__card-eyebrow {
+      display: flex;
+      align-items: center;
+      gap: 0;
+      flex-wrap: wrap;
+      margin: 0;
+      font-family: var(--hub-ff-mono, ui-monospace, monospace);
+      font-size: 0.6875rem;
+      font-weight: 600;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--hub-muted, #5b6b80);
+      line-height: 1.4;
+    }
+    .my-pins__card-eyebrow-type {
+      color: var(--hub-accent, #0a8a7d);
+    }
+    .my-pins__card-eyebrow-sep {
+      margin: 0 0.45rem;
+      color: var(--hub-muted-2, #8392a6);
+    }
+    .my-pins__card-eyebrow-when {
+      text-transform: none;
+      letter-spacing: 0.04em;
+      font-weight: 500;
+      color: var(--hub-muted, #5b6b80);
+    }
+
+    .my-pins__card-title {
+      margin: 0;
+      font-family: var(--hub-ff-serif, 'Newsreader', Georgia, serif);
+      font-size: 1.15rem;
+      font-weight: 500;
+      line-height: 1.28;
+      letter-spacing: -0.012em;
+      color: var(--hub-ink, #0b1e2e);
+      /* Right-pad so the title never collides with the absolute-positioned × button. */
+      padding-right: 1.75rem;
+      overflow-wrap: anywhere;
+    }
+    .my-pins__card-title-link {
+      color: inherit;
+      text-decoration: none;
+      transition: color 140ms ease;
+    }
+    .my-pins__card:hover .my-pins__card-title-link {
+      color: var(--hub-accent, #0a8a7d);
+    }
+
+    /* Topic pills — quiet rounded chips, decorative only (pointer-events:
+       none so the stretched title-link overlay owns the click). Mirrors
+       the .listing-pill vocabulary used elsewhere. */
+    .my-pins__card-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.35rem;
+      align-items: center;
+    }
+    .my-pins__card-pill {
+      display: inline-flex;
+      align-items: center;
+      padding: 0.18rem 0.55rem;
+      border-radius: 999px;
+      border: 1px solid var(--hub-hairline, #e1e6ed);
+      background: var(--hub-surface-2, #f6f8fa);
+      color: var(--hub-ink-2, #4a5563);
+      font-family: var(--hub-ff-mono, ui-monospace, monospace);
+      font-size: 0.65rem;
+      font-weight: 500;
+      letter-spacing: 0.04em;
+      line-height: 1.4;
+      pointer-events: none;
+    }
+    .my-pins__card-pill--more {
+      background: transparent;
+      color: var(--hub-muted, #6b7280);
+    }
+
+    .my-pins__card-meta {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      font-family: var(--hub-ff-mono, ui-monospace, monospace);
+      font-size: 0.625rem;
+      font-weight: 500;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--hub-muted, #6b7280);
+      margin-top: auto; /* pin meta to card bottom */
+      padding-top: 0.25rem;
+      border-top: 1px dashed color-mix(in srgb, var(--hub-hairline, #e1e6ed) 80%, transparent);
+    }
+    .my-pins__card-audience--beginner { color: var(--hub-accent, #0a8a7d); }
+    .my-pins__card-audience--advanced { color: var(--hub-ink, #1a2030); }
+
+    /* × unpin button, top-right corner */
+    .my-pins__card-unpin {
+      position: absolute;
+      top: 0.5rem;
+      right: 0.5rem;
+      width: 1.75rem;
+      height: 1.75rem;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0;
+      border: 1px solid transparent;
+      background: transparent;
+      border-radius: 999px;
+      color: var(--hub-muted, #6b7280);
+      font-size: 1.1rem;
+      line-height: 1;
+      cursor: pointer;
+      opacity: 0;
+      transition: opacity 140ms ease, background-color 140ms ease, color 140ms ease, border-color 140ms ease;
+    }
+    .my-pins__card:hover .my-pins__card-unpin,
+    .my-pins__card-unpin:focus-visible {
+      opacity: 1;
+    }
+    .my-pins__card-unpin:hover {
+      background: var(--hub-surface-2, #eef2f7);
+      border-color: var(--hub-hairline, #d8dde5);
+      color: var(--hub-ink, #1a2030);
+    }
+    .my-pins__card-unpin:focus-visible {
+      outline: 2px solid var(--hub-accent, #0a8a7d);
+      outline-offset: 2px;
+    }
+    .my-pins__card-unpin[disabled] {
+      opacity: 0.5;
+      cursor: progress;
+    }
+
+    /* ── Empty / error / privacy ───────────────────────────────────── */
+    .my-pins__empty {
+      padding: 2rem 1.75rem;
+      border: 1px dashed var(--hub-hairline, #d8dde5);
+      border-radius: 12px;
+      background: var(--hub-surface-2, color-mix(in srgb, var(--hub-bg, #fff) 92%, var(--hub-ink, #1a2030)));
+    }
+    .my-pins__empty-headline {
+      margin: 0;
+      font-family: var(--hub-ff-serif, Georgia, serif);
+      font-size: 1.25rem;
+      font-weight: 500;
+      color: var(--hub-ink, #1a2030);
+      letter-spacing: -0.01em;
+    }
+    .my-pins__empty-body {
+      margin: 0;
+      color: var(--hub-ink-2, #4a5563);
+      line-height: 1.55;
+    }
+    .my-pins__empty-chip {
+      display: inline-flex;
+      align-items: center;
+      padding: 0.4rem 0.85rem;
+      border-radius: 999px;
+      border: 1px solid var(--hub-hairline, #e1e6ed);
+      background: var(--hub-bg, #fff);
+      color: var(--hub-ink, #1a2030);
+      font-size: 0.8125rem;
+      font-weight: 500;
+      text-decoration: none;
+      transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
+    }
+    .my-pins__empty-chip:hover {
+      background: var(--hub-ink, #1a2030);
+      border-color: var(--hub-ink, #1a2030);
+      color: var(--hub-bg, #fff);
+    }
+
+    .my-pins__error {
+      padding: 0.75rem 1rem;
+      border-radius: 8px;
+      background: color-mix(in srgb, #dc2626 8%, transparent);
+      color: #b91c1c;
+      border: 1px solid color-mix(in srgb, #dc2626 25%, transparent);
+      margin: 0;
+      font-size: 0.9rem;
+    }
+
+    .my-pins__privacy {
+      margin: 1rem 0 0;
+      padding-top: 1.5rem;
+      border-top: 1px solid var(--hub-hairline, #e1e6ed);
+      font-size: 0.8125rem;
+      color: var(--hub-muted, #6b7280);
+      line-height: 1.6;
+    }
+    .my-pins__privacy a {
+      color: var(--hub-accent, #0a8a7d);
+      text-decoration: none;
+      border-bottom: 1px solid color-mix(in srgb, var(--hub-accent, #0a8a7d) 40%, transparent);
+      padding-bottom: 1px;
+    }
+    .my-pins__privacy a:hover {
+      border-bottom-color: var(--hub-accent, #0a8a7d);
+    }
+  }
+</style>
+
+<script>
+  import {
+    readToken,
+    signOut,
+    subscribe,
+    markTokenRejected,
+    wasTokenRejected,
+    clearTokenRejectedFlag,
+  } from '../lib/auth.ts';
+  import { TokenInvalidError } from '../lib/api-fetch.ts';
+  import { findOrCreateFavoritesGist, removeFavorite } from '../lib/gist.ts';
+  import {
+    fetchAllPinIndices,
+    joinFavoritesWithIndex,
+    groupFavoritesByType,
+    PIN_TYPE_ORDER,
+    type HydratedPin,
+  } from '../lib/pin-store.ts';
+  import type { FavoriteEntry } from '../lib/gist.ts';
+
+  type PinType = FavoriteEntry['type'];
+
+  /** Map (type, slug) -> on-site URL for the title link. Resolved relative
+   *  to the deployed base path (/ai-hub/ on Pages, / locally). */
+  function urlForPin(type: PinType, slug: string): string {
+    const base = (import.meta.env.BASE_URL ?? '/').replace(/\/+$/, '');
+    switch (type) {
+      case 'skill':
+        // No per-skill detail page; route to the listing.
+        return `${base}/skills/`;
+      case 'tip':
+        // Tips DO have per-slug detail pages at /tips/<slug>/.
+        return `${base}/tips/${slug}/`;
+      case 'use-case':
+        // Use cases have per-slug walkthroughs at /use-cases/<slug>/.
+        return `${base}/use-cases/${slug}/`;
+      case 'glossary':
+        return `${base}/glossary/#${slug}`;
+      case 'journey-step':
+        return `${base}/start-here/${slug}/`;
+    }
+  }
+
+  /** Pretty-print "today / yesterday / N days ago / Mon DD" from a YYYY-MM-DD. */
+  function prettyPinnedAt(yyyymmdd: string): string {
+    const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(yyyymmdd);
+    if (m === null) return yyyymmdd;
+    const then = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+    const now = new Date();
+    const stripTime = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+    const days = Math.round((stripTime(now) - stripTime(then)) / 86_400_000);
+    if (days <= 0) return 'today';
+    if (days === 1) return 'yesterday';
+    if (days < 7) return `${days} days ago`;
+    if (days < 14) return 'last week';
+    if (days < 60) return `${Math.floor(days / 7)} weeks ago`;
+    return then.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+  }
+
+  function getLoading(): HTMLElement | null {
+    return document.querySelector<HTMLElement>('[data-my-pins-loading]');
+  }
+  function getAnonymous(): HTMLElement | null {
+    return document.querySelector<HTMLElement>('[data-my-pins-anonymous]');
+  }
+  function getSignedIn(): HTMLElement | null {
+    return document.querySelector<HTMLElement>('[data-my-pins-signed-in]');
+  }
+  function getEmpty(): HTMLElement | null {
+    return document.querySelector<HTMLElement>('[data-my-pins-empty]');
+  }
+  function getErrorBox(): HTMLElement | null {
+    return document.querySelector<HTMLElement>('[data-my-pins-error]');
+  }
+
+  function show(el: HTMLElement | null): void {
+    if (el !== null) el.hidden = false;
+  }
+  function hide(el: HTMLElement | null): void {
+    if (el !== null) el.hidden = true;
+  }
+
+  function setError(message: string | null): void {
+    const box = getErrorBox();
+    if (box === null) return;
+    if (message === null) {
+      box.textContent = '';
+      box.hidden = true;
+    } else {
+      box.textContent = message;
+      box.hidden = false;
+    }
+  }
+
+  function getGrid(): HTMLUListElement | null {
+    return document.querySelector<HTMLUListElement>('ul[data-pin-list]');
+  }
+  function getFiltersBox(): HTMLElement | null {
+    return document.querySelector<HTMLElement>('[data-my-pins-filters]');
+  }
+
+  function getLibraryHeader(): HTMLElement | null {
+    return document.querySelector<HTMLElement>('[data-my-pins-library-header]');
+  }
+  function getStatsLine(): HTMLElement | null {
+    return document.querySelector<HTMLElement>('[data-my-pins-stats]');
+  }
+
+  function clearGridAndFilters(): void {
+    const grid = getGrid();
+    if (grid !== null) grid.replaceChildren();
+    const filters = getFiltersBox();
+    if (filters !== null) {
+      filters.replaceChildren();
+      filters.hidden = true;
+    }
+    const header = getLibraryHeader();
+    if (header !== null) header.hidden = true;
+    const stats = getStatsLine();
+    if (stats !== null) stats.textContent = '';
+  }
+
+  /** Build the "2 pinned items · 1 tip · 1 glossary term" summary string. */
+  function buildStatsText(grouped: Record<PinType, HydratedPin[]>, total: number): string {
+    const TYPE_SINGULAR: Record<PinType, string> = {
+      skill: 'skill',
+      tip: 'tip',
+      'use-case': 'use case',
+      'journey-step': 'journey step',
+      glossary: 'glossary term',
+    };
+    const TYPE_PLURAL: Record<PinType, string> = {
+      skill: 'skills',
+      tip: 'tips',
+      'use-case': 'use cases',
+      'journey-step': 'journey steps',
+      glossary: 'glossary terms',
+    };
+    const breakdown: string[] = [];
+    PIN_TYPE_ORDER.forEach((t) => {
+      const n = grouped[t].length;
+      if (n > 0) breakdown.push(`${n} ${n === 1 ? TYPE_SINGULAR[t] : TYPE_PLURAL[t]}`);
+    });
+    const totalText = `${total} pinned item${total === 1 ? '' : 's'}`;
+    return breakdown.length > 1 ? `${totalText} · ${breakdown.join(' · ')}` : totalText;
+  }
+
+  function readTypeLabels(): Record<string, string> {
+    const node = document.getElementById('hub-my-pins-type-labels');
+    if (node === null) return {};
+    try {
+      return JSON.parse(node.textContent ?? '{}') as Record<string, string>;
+    } catch {
+      return {};
+    }
+  }
+  const TYPE_LABELS = readTypeLabels();
+  function labelForType(type: string): string {
+    return TYPE_LABELS[type] ?? type;
+  }
+
+  function readAuthState(): { token: string } | null {
+    try {
+      return readToken();
+    } catch {
+      return null;
+    }
+  }
+
+  function getRejectionBanner(): HTMLElement | null {
+    return document.querySelector<HTMLElement>('[data-my-pins-rejection-banner]');
+  }
+
+  function syncRejectionBanner(): void {
+    const banner = getRejectionBanner();
+    if (banner === null) return;
+    banner.hidden = !wasTokenRejected();
+  }
+
+  function showAnonymousPanel(): void {
+    hide(getLoading());
+    hide(getSignedIn());
+    show(getAnonymous());
+    syncRejectionBanner();
+  }
+
+  function showLoadingState(): void {
+    show(getLoading());
+    hide(getAnonymous());
+    hide(getSignedIn());
+  }
+
+  function showSignedInPanel(): void {
+    hide(getLoading());
+    hide(getAnonymous());
+    show(getSignedIn());
+  }
+
+  /** Cap the number of topic pills shown on a single card. */
+  const MAX_TOPIC_PILLS = 3;
+
+  function buildPinCard(
+    pin: HydratedPin,
+    onUnpin: (pin: HydratedPin, card: HTMLLIElement) => void,
+  ): HTMLLIElement {
+    const li = document.createElement('li');
+    li.className = 'my-pins__card';
+    if (pin.display !== null) li.classList.add('my-pins__card--linked');
+    li.dataset.pinSlug = pin.slug;
+    li.dataset.pinType = pin.type;
+
+    // Eyebrow row — type label · relative pinned time. Mono, muted, sits
+    // at the top of the card like a listing-row eyebrow elsewhere on the
+    // site. Pairs visually with /tips and /skills rows.
+    const eyebrow = document.createElement('p');
+    eyebrow.className = 'my-pins__card-eyebrow';
+    const typeSpan = document.createElement('span');
+    typeSpan.className = 'my-pins__card-eyebrow-type';
+    typeSpan.textContent = labelForType(pin.type);
+    eyebrow.appendChild(typeSpan);
+    const sep = document.createElement('span');
+    sep.className = 'my-pins__card-eyebrow-sep';
+    sep.textContent = '·';
+    eyebrow.appendChild(sep);
+    const when = document.createElement('span');
+    when.className = 'my-pins__card-eyebrow-when';
+    when.textContent = `pinned ${prettyPinnedAt(pin.pinned_at)}`;
+    eyebrow.appendChild(when);
+    li.appendChild(eyebrow);
+
+    // Title (the link). When the item is no longer in the index we render
+    // a non-link stale message instead — same as the previous behaviour.
+    const title = document.createElement('h3');
+    title.className = 'my-pins__card-title';
+    if (pin.display !== null) {
+      const a = document.createElement('a');
+      a.className = 'my-pins__card-title-link';
+      a.href = urlForPin(pin.type as PinType, pin.slug);
+      a.textContent = pin.display.title;
+      title.appendChild(a);
+    } else {
+      li.classList.add('my-pins__stale');
+      title.textContent = `No longer available (${pin.type}/${pin.slug})`;
+    }
+    li.appendChild(title);
+
+    // Topic pills — first MAX_TOPIC_PILLS topics from the pin-index entry,
+    // rendered as quiet rounded pills. `pointer-events: none` so the
+    // stretched title link still owns click-anywhere navigation.
+    if (pin.display !== null && pin.display.topics.length > 0) {
+      const pills = document.createElement('div');
+      pills.className = 'my-pins__card-pills';
+      const shown = pin.display.topics.slice(0, MAX_TOPIC_PILLS);
+      for (const topic of shown) {
+        const pill = document.createElement('span');
+        pill.className = 'my-pins__card-pill';
+        pill.textContent = topic;
+        pills.appendChild(pill);
+      }
+      const extra = pin.display.topics.length - shown.length;
+      if (extra > 0) {
+        const more = document.createElement('span');
+        more.className = 'my-pins__card-pill my-pins__card-pill--more';
+        more.textContent = `+${extra}`;
+        pills.appendChild(more);
+      }
+      li.appendChild(pills);
+    }
+
+    // Footer meta line — audience tag pushed to card bottom via margin-top:auto.
+    if (pin.display !== null) {
+      const meta = document.createElement('div');
+      meta.className = 'my-pins__card-meta';
+      const audience = document.createElement('span');
+      audience.className = `my-pins__card-audience my-pins__card-audience--${pin.display.audience}`;
+      audience.textContent = pin.display.audience;
+      meta.appendChild(audience);
+      li.appendChild(meta);
+    }
+
+    // × unpin — fades in on hover or focus, top-right corner.
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'my-pins__card-unpin';
+    btn.textContent = '×';
+    btn.setAttribute('aria-label', `Unpin ${pin.display?.title ?? pin.slug}`);
+    btn.addEventListener('click', (event) => {
+      // Don't let the stretched title-link overlay swallow the click.
+      event.preventDefault();
+      event.stopPropagation();
+      onUnpin(pin, li);
+    });
+    li.appendChild(btn);
+
+    return li;
+  }
+
+  /** Build the filter chip row. Only emits chips for types that have ≥1 pin. */
+  function buildFilters(grouped: Record<PinType, HydratedPin[]>, totalCount: number): void {
+    const box = getFiltersBox();
+    if (box === null) return;
+    box.replaceChildren();
+
+    const onChipClick = (filterType: PinType | 'all', clicked: HTMLButtonElement): void => {
+      const allChips = box.querySelectorAll<HTMLButtonElement>('.my-pins__filter-chip');
+      allChips.forEach((c) => c.setAttribute('aria-pressed', 'false'));
+      clicked.setAttribute('aria-pressed', 'true');
+      const cards = document.querySelectorAll<HTMLLIElement>('.my-pins__card');
+      cards.forEach((card) => {
+        const show = filterType === 'all' || card.dataset.pinType === filterType;
+        card.dataset.pinHidden = show ? 'false' : 'true';
+      });
+    };
+
+    const makeChip = (filterType: PinType | 'all', label: string, count: number, pressed: boolean): HTMLButtonElement => {
+      const chip = document.createElement('button');
+      chip.type = 'button';
+      chip.className = 'my-pins__filter-chip';
+      chip.setAttribute('role', 'tab');
+      chip.setAttribute('aria-pressed', pressed ? 'true' : 'false');
+      chip.dataset.filter = filterType;
+      const labelSpan = document.createElement('span');
+      labelSpan.textContent = label;
+      const countSpan = document.createElement('span');
+      countSpan.className = 'my-pins__filter-chip__count';
+      countSpan.textContent = String(count);
+      chip.appendChild(labelSpan);
+      chip.appendChild(countSpan);
+      chip.addEventListener('click', () => onChipClick(filterType, chip));
+      return chip;
+    };
+
+    box.appendChild(makeChip('all', 'All', totalCount, true));
+    PIN_TYPE_ORDER.forEach((t) => {
+      const count = grouped[t].length;
+      if (count > 0) box.appendChild(makeChip(t, labelForType(t), count, false));
+    });
+    box.hidden = false;
+  }
+
+  async function renderSignedIn(token: string): Promise<void> {
+    try {
+      await renderSignedInInner(token);
+    } catch (err) {
+      // Last-ditch catch — anything thrown between the gist fetch and the
+      // final showSignedInPanel() (grouping, card construction, DOM
+      // updates, …) ends up here instead of becoming an unhandled
+      // rejection that freezes the loading skeleton with no explanation.
+      // eslint-disable-next-line no-console
+      console.error('[aihub/my-pins] unexpected render failure:', err);
+      const msg = err instanceof Error ? err.message : String(err);
+      showSignedInPanel();
+      setError(`Could not load your pins: ${msg}`);
+      show(getEmpty());
+    }
+  }
+
+  async function renderSignedInInner(token: string): Promise<void> {
+    showLoadingState();
+    setError(null);
+    clearGridAndFilters();
+    hide(getEmpty());
+
+    let gistId: string;
+    let favourites: HydratedPin[] = [];
+    try {
+      const gistResult = await findOrCreateFavoritesGist(token);
+      gistId = gistResult.gistId;
+      // BASE_URL is '/' locally and '/ai-hub/' on GitHub Pages — without
+      // this prefix the deployed site fetches /_data/tip-index.json against
+      // the org-root and 404s. Trailing slash is fine — indexUrlFor trims.
+      const indices = await fetchAllPinIndices(import.meta.env.BASE_URL);
+      favourites = joinFavoritesWithIndex(gistResult.document.favourites, indices);
+    } catch (err) {
+      // Token rejected by GitHub (revoked / expired / wrong scope). The
+      // stored token is dead — clear it and drop back to the sign-in
+      // panel so the user gets a clear "please sign in again" path
+      // instead of a wall of JSON. signOut() fires the auth subscriber
+      // which re-renders this page in signed-out mode.
+      if (err instanceof TokenInvalidError) {
+        markTokenRejected();
+        signOut();
+        return;
+      }
+      const msg = err instanceof Error ? err.message : String(err);
+      showSignedInPanel();
+      setError(`Could not load your pins: ${msg}`);
+      show(getEmpty());
+      return;
+    }
+
+    const grouped = groupFavoritesByType(favourites);
+
+    if (favourites.length === 0) {
+      showSignedInPanel();
+      show(getEmpty());
+      return;
+    }
+
+    const grid = getGrid();
+    if (grid === null) {
+      showSignedInPanel();
+      return;
+    }
+
+    const onUnpin = async (pin: HydratedPin, card: HTMLLIElement): Promise<void> => {
+      const btn = card.querySelector<HTMLButtonElement>('.my-pins__card-unpin');
+      const parent = card.parentElement;
+      const nextSibling = card.nextSibling;
+      if (btn !== null) btn.disabled = true;
+      // Optimistic removal.
+      card.remove();
+      try {
+        await removeFavorite(token, gistId, { type: pin.type, slug: pin.slug });
+        // Refresh filter chips + stats so the counts stay accurate.
+        const anyLeft = grid.querySelector<HTMLLIElement>('.my-pins__card');
+        if (anyLeft === null) {
+          const filters = getFiltersBox();
+          if (filters !== null) { filters.replaceChildren(); filters.hidden = true; }
+          const header = getLibraryHeader();
+          if (header !== null) header.hidden = true;
+          show(getEmpty());
+        } else {
+          // Rebuild chips + stats from remaining cards.
+          const remaining: HydratedPin[] = Array.from(
+            grid.querySelectorAll<HTMLLIElement>('.my-pins__card'),
+          ).map((c) => ({
+            slug: c.dataset.pinSlug ?? '',
+            type: (c.dataset.pinType ?? 'skill') as PinType,
+            display: null,
+          })) as unknown as HydratedPin[];
+          const regrouped = groupFavoritesByType(remaining);
+          buildFilters(regrouped, remaining.length);
+          const stats = getStatsLine();
+          if (stats !== null) stats.textContent = buildStatsText(regrouped, remaining.length);
+        }
+      } catch (err) {
+        if (parent !== null) parent.insertBefore(card, nextSibling);
+        if (btn !== null) btn.disabled = false;
+        const msg = err instanceof Error ? err.message : String(err);
+        setError(`Could not unpin: ${msg}`);
+      }
+    };
+
+    PIN_TYPE_ORDER.forEach((type) => {
+      for (const pin of grouped[type]) {
+        grid.appendChild(buildPinCard(pin, onUnpin));
+      }
+    });
+
+    buildFilters(grouped, favourites.length);
+
+    // Reveal the library header strip + stats line. Hidden while loading
+    // and during the empty state so the page reads as "ah, my pins" not
+    // "what is this header for?".
+    const header = getLibraryHeader();
+    if (header !== null) header.hidden = false;
+    const stats = getStatsLine();
+    if (stats !== null) stats.textContent = buildStatsText(grouped, favourites.length);
+
+    showSignedInPanel();
+  }
+
+  function wireSignInButton(): void {
+    const btn = document.querySelector<HTMLButtonElement>('[data-my-pins-signin]');
+    if (btn === null) return;
+    btn.addEventListener('click', () => {
+      document.dispatchEvent(new CustomEvent('aihub:open-signin-modal'));
+    });
+  }
+
+  function wireRejectionBanner(): void {
+    const signinBtn = document.querySelector<HTMLButtonElement>(
+      '[data-my-pins-rejection-signin]',
+    );
+    if (signinBtn !== null) {
+      signinBtn.addEventListener('click', () => {
+        document.dispatchEvent(new CustomEvent('aihub:open-signin-modal'));
+      });
+    }
+    const dismissBtn = document.querySelector<HTMLButtonElement>(
+      '[data-my-pins-rejection-dismiss]',
+    );
+    if (dismissBtn !== null) {
+      dismissBtn.addEventListener('click', () => {
+        clearTokenRejectedFlag();
+        syncRejectionBanner();
+      });
+    }
+  }
+
+  async function render(): Promise<void> {
+    const state = readAuthState();
+    if (state === null) {
+      showAnonymousPanel();
+      return;
+    }
+    await renderSignedIn(state.token);
+  }
+
+  function init(): void {
+    wireSignInButton();
+    wireRejectionBanner();
+    void render();
+
+    subscribe((authState) => {
+      if (authState === 'signed-out') {
+        showAnonymousPanel();
+      } else {
+        void render();
+      }
+    });
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init, { once: true });
+  } else {
+    init();
+  }
+</script>

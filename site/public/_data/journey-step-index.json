@@ -1,0 +1,25 @@
+{
+  "schema_version": 1,
+  "type": "journey-step",
+  "items": [
+    {
+      "slug": "day-1",
+      "title": "Day 1 — first session with Claude Code",
+      "audience": "beginner",
+      "topics": [
+        "onboarding",
+        "getting-started"
+      ]
+    },
+    {
+      "slug": "foundations",
+      "title": "Foundations — what is Claude Code, and why should I care?",
+      "audience": "beginner",
+      "topics": [
+        "foundations",
+        "onboarding",
+        "mental-models"
+      ]
+    }
+  ]
+}

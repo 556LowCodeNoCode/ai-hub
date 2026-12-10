@@ -1,0 +1,287 @@
+/* site/src/styles/tokens/semantic.css
+ *
+ * Tier 2 — Semantic tokens. Meaning, not value. Theme-dependent.
+ * Every component resolves against these (not directly against primitives).
+ *
+ * Related: project-design.md §S.13.16 (AgentNews aesthetic anchor).
+ * Backs AC1 + AC3 (theme scopes for dark/light) + AC21 (audience contrast).
+ *
+ * Scoping rule (refreshed 2026-05-24 — light is now default per AgentNews):
+ *   - :root, :root[data-theme='light'] — LIGHT defaults (matches AgentNews default).
+ *   - :root[data-theme='dark']         — DARK overrides.
+ *   - @media (prefers-color-scheme: dark) :root:not([data-theme='light'])
+ *                                       — system-dark fallback.
+ *
+ * The flat AgentNews-style tokens (--hub-bg, --hub-surface, --hub-ink, etc.)
+ * are added as supplementary tokens consumed by site/src/styles/agentnews-layout.css.
+ * The pre-existing --hub-color-* tokens stay for backward compatibility per
+ * refined-spec A8 (token names survive; values change).
+ */
+
+@layer tokens {
+  /* ─── LIGHT (default — AgentNews matches its default theme) ──────── */
+  :root,
+  :root[data-theme='light'] {
+    /* ════════════════════════════════════════════════════════════════
+     * AgentNews flat tokens (new — consumed by agentnews-layout.css)
+     * ════════════════════════════════════════════════════════════════ */
+    --hub-bg:           var(--hub-c-slate-50);   /* #f4f6f9 */
+    --hub-bg-2:         var(--hub-c-slate-100);  /* #eef2f7 */
+    --hub-surface:      #ffffff;
+    --hub-surface-2:    #f8fafc;
+    --hub-ink:          var(--hub-c-slate-900);  /* #0b1e2e */
+    --hub-ink-2:        var(--hub-c-slate-700);  /* #1a3148 */
+    --hub-muted:        var(--hub-c-slate-500);  /* #5b6b80 */
+    --hub-muted-2:      var(--hub-c-slate-400);  /* #8392a6 */
+    --hub-border:       var(--hub-c-slate-200);  /* #dce3eb */
+    --hub-hairline:     var(--hub-c-slate-150);  /* #ebeff5 */
+    --hub-accent:       var(--hub-c-teal-500);   /* #007a8a */
+    --hub-accent-ink:   var(--hub-c-teal-600);   /* #00525c */
+    --hub-accent-soft:  var(--hub-c-teal-50);    /* #e0f2f4 */
+    --hub-header-bg:    rgba(244, 246, 249, 0.82);
+    --hub-shadow-md:    0 4px 18px -8px rgba(11, 30, 46, 0.18),
+                        0 0 0 1px rgba(11, 30, 46, 0.05);
+
+    /* ════════════════════════════════════════════════════════════════
+     * Legacy --hub-color-* tokens (preserved for backward compat).
+     * Values re-anchored to map onto AgentNews palette.
+     * ════════════════════════════════════════════════════════════════ */
+
+    /* Surface tokens */
+    --hub-color-bg-canvas:        var(--hub-bg);
+    --hub-color-bg-page:          var(--hub-bg-2);
+    --hub-color-bg-surface:       var(--hub-surface);
+    --hub-color-bg-surface-hover: var(--hub-surface-2);
+    --hub-color-bg-elevated:      var(--hub-surface);
+    --hub-color-bg-overlay:       rgba(11, 30, 46, 0.45);
+
+    /* Foreground tokens */
+    --hub-color-fg-primary:   var(--hub-ink);
+    --hub-color-fg-secondary: var(--hub-ink-2);
+    --hub-color-fg-muted:     var(--hub-muted);
+    --hub-color-fg-on-accent: #ffffff;
+
+    /* Border tokens */
+    --hub-color-border-subtle:  var(--hub-hairline);
+    --hub-color-border-default: var(--hub-border);
+    --hub-color-border-strong:  var(--hub-muted);
+
+    /* Accent tokens — now teal */
+    --hub-color-accent:        var(--hub-accent);
+    --hub-color-accent-hover:  var(--hub-accent-ink);
+    --hub-color-accent-bg:     var(--hub-accent-soft);
+    --hub-color-accent-fg:     var(--hub-accent-ink);
+    --hub-color-accent-strong: var(--hub-accent);
+    --hub-color-accent-glow:   0 0 0 1px var(--hub-accent),
+                               0 0 16px rgba(0, 122, 138, 0.18);
+
+    /* Link tokens */
+    --hub-color-link:         var(--hub-accent);
+    --hub-color-link-hover:   var(--hub-accent-ink);
+    --hub-color-link-visited: var(--hub-accent-ink);
+
+    /* Focus ring color */
+    --hub-color-focus-ring: var(--hub-accent);
+
+    /* Focus ring (light theme) — teal accent, soft inner gap from page bg.
+     * Overrides the violet primitive in tokens/primitives.css that was
+     * left over from the pre-AgentNews palette.
+     * Composed: 2px page-bg gap + 2px teal accent ring. */
+    --hub-sh-focus-ring: 0 0 0 2px var(--hub-bg),
+                         0 0 0 4px var(--hub-accent);
+
+    /* Audience semantic tokens — kept as-is (out of AgentNews scope) */
+    --hub-color-audience-beginner-bg: var(--hub-c-emerald-100);
+    --hub-color-audience-beginner-fg: var(--hub-c-emerald-800);
+    --hub-color-audience-advanced-bg: var(--hub-c-amber-100);
+    --hub-color-audience-advanced-fg: var(--hub-c-amber-800);
+    --hub-color-audience-both-bg:     var(--hub-c-sky-100);
+    --hub-color-audience-both-fg:     var(--hub-c-sky-800);
+
+    /* Confidence semantic tokens */
+    --hub-color-confidence-high-bg:   var(--hub-c-emerald-50);
+    --hub-color-confidence-high-fg:   var(--hub-c-emerald-700);
+    --hub-color-confidence-medium-bg: var(--hub-c-amber-50);
+    --hub-color-confidence-medium-fg: var(--hub-c-amber-700);
+    --hub-color-confidence-low-bg:    var(--hub-c-rose-50);
+    --hub-color-confidence-low-fg:    var(--hub-c-rose-700);
+
+    /* Status semantic tokens */
+    --hub-color-status-success-bg: var(--hub-c-emerald-50);
+    --hub-color-status-success-fg: var(--hub-c-emerald-700);
+    --hub-color-status-warning-bg: var(--hub-c-amber-50);
+    --hub-color-status-warning-fg: var(--hub-c-amber-700);
+    --hub-color-status-danger-bg:  var(--hub-c-rose-50);
+    --hub-color-status-danger-fg:  var(--hub-c-rose-700);
+    --hub-color-status-info-bg:    var(--hub-c-sky-50);
+    --hub-color-status-info-fg:    var(--hub-c-sky-700);
+
+    /* Type semantic tokens */
+    --hub-type-body:    var(--hub-ff-body);
+    --hub-type-mono:    var(--hub-ff-mono);
+    --hub-type-display: var(--hub-ff-display);
+    --hub-type-serif:   var(--hub-ff-serif);
+
+    /* Shadow re-anchored to AgentNews (single primary shadow for light) */
+    --hub-sh-xs: 0 1px 2px rgba(11, 30, 46, 0.06);
+    --hub-sh-sm: 0 2px 4px rgba(11, 30, 46, 0.08),
+                 0 1px 2px rgba(11, 30, 46, 0.06);
+    --hub-sh-md: var(--hub-shadow-md);
+    --hub-sh-lg: 0 12px 32px rgba(11, 30, 46, 0.12),
+                 0 4px 12px rgba(11, 30, 46, 0.08);
+    --hub-sh-xl: 0 24px 60px rgba(11, 30, 46, 0.16),
+                 0 8px 24px rgba(11, 30, 46, 0.10);
+
+    color-scheme: light;
+  }
+
+  /* ─── DARK overrides ─────────────────────────────────────────────── */
+  :root[data-theme='dark'] {
+    /* AgentNews flat tokens — dark mode
+     * Tuned 2026-06-09: canvas lifted from slate-950 (#0b1419) and ink
+     * dimmed from #e6edf3 to drop the prior ~17:1 contrast that read as
+     * "OLED-pitch + retinal punch". New ratios sit ~12:1 — Linear/Vercel
+     * comfortable-dark territory while remaining AA-clean. */
+    --hub-bg:           #10181f;  /* lifted from slate-950 */
+    --hub-bg-2:         #152029;  /* lifted from slate-850 */
+    --hub-surface:      #1a2630;  /* lifted from slate-800; still floats above canvas */
+    --hub-surface-2:    #20303c;
+    --hub-ink:          #d4dde6;  /* dimmed from #e6edf3 */
+    --hub-ink-2:        #aebbc8;  /* dimmed from #c5d1dc */
+    --hub-muted:        #8b9aab;
+    --hub-muted-2:      #6b7a8c;
+    --hub-border:       #2a3b48;  /* nudged so it stays visible against lifted bg */
+    --hub-hairline:     #22323d;
+    --hub-accent:       var(--hub-c-teal-400);   /* #2dd4bf */
+    --hub-accent-ink:   #67e8f9;
+    --hub-accent-soft:  var(--hub-c-teal-800);   /* #0a3a42 */
+    --hub-header-bg:    rgba(16, 24, 31, 0.85);  /* matches new --hub-bg */
+    --hub-shadow-md:    0 4px 18px -8px rgba(0, 0, 0, 0.55),
+                        0 0 0 1px rgba(255, 255, 255, 0.04);
+
+    /* Legacy --hub-color-* re-anchored to dark flat tokens */
+    --hub-color-bg-canvas:        var(--hub-bg);
+    --hub-color-bg-page:          var(--hub-bg-2);
+    --hub-color-bg-surface:       var(--hub-surface);
+    --hub-color-bg-surface-hover: var(--hub-surface-2);
+    --hub-color-bg-elevated:      var(--hub-surface);
+    --hub-color-bg-overlay:       rgba(0, 0, 0, 0.75);
+
+    --hub-color-fg-primary:   var(--hub-ink);
+    --hub-color-fg-secondary: var(--hub-ink-2);
+    --hub-color-fg-muted:     var(--hub-muted);
+    /* Dark mode: text on a teal accent fill is the CANVAS color, not ink.
+     * White-on-mint reads as retina-flash in dark; dark-on-mint reads as
+     * "premium / Linear-y". Light mode keeps #ffffff on accent — that's
+     * the standard call-to-action contrast for a bright page. */
+    --hub-color-fg-on-accent: var(--hub-bg);
+
+    --hub-color-border-subtle:  var(--hub-hairline);
+    --hub-color-border-default: var(--hub-border);
+    --hub-color-border-strong:  var(--hub-muted);
+
+    --hub-color-accent:        var(--hub-accent);
+    --hub-color-accent-hover:  var(--hub-accent-ink);
+    --hub-color-accent-bg:     var(--hub-accent-soft);
+    --hub-color-accent-fg:     var(--hub-accent);
+    --hub-color-accent-strong: var(--hub-accent);
+    --hub-color-accent-glow:   0 0 0 1px var(--hub-accent),
+                               0 0 24px rgba(45, 212, 191, 0.35);
+
+    --hub-color-link:         var(--hub-accent);
+    --hub-color-link-hover:   var(--hub-accent-ink);
+    --hub-color-link-visited: var(--hub-accent-ink);
+
+    --hub-color-focus-ring: var(--hub-accent);
+
+    /* Focus ring (dark theme) — teal accent, soft inner gap from page bg. */
+    --hub-sh-focus-ring: 0 0 0 2px var(--hub-bg),
+                         0 0 0 4px var(--hub-accent);
+
+    /* Audience tokens — dark variants */
+    --hub-color-audience-beginner-bg: hsl(155 60% 18%);
+    --hub-color-audience-beginner-fg: var(--hub-c-emerald-200);
+    --hub-color-audience-advanced-bg: hsl(28 70% 18%);
+    --hub-color-audience-advanced-fg: var(--hub-c-amber-200);
+    --hub-color-audience-both-bg:     hsl(210 60% 20%);
+    --hub-color-audience-both-fg:     var(--hub-c-sky-200);
+
+    /* Confidence tokens — dark variants */
+    --hub-color-confidence-high-bg:   hsl(155 60% 18%);
+    --hub-color-confidence-high-fg:   var(--hub-c-emerald-200);
+    --hub-color-confidence-medium-bg: hsl(28 70% 18%);
+    --hub-color-confidence-medium-fg: var(--hub-c-amber-200);
+    --hub-color-confidence-low-bg:    hsl(350 55% 22%);
+    --hub-color-confidence-low-fg:    var(--hub-c-rose-200);
+
+    /* Status tokens — dark variants */
+    --hub-color-status-success-bg: hsl(155 60% 12%);
+    --hub-color-status-success-fg: var(--hub-c-emerald-300);
+    --hub-color-status-warning-bg: hsl(38 70% 12%);
+    --hub-color-status-warning-fg: var(--hub-c-amber-300);
+    --hub-color-status-danger-bg:  hsl(350 55% 14%);
+    --hub-color-status-danger-fg:  var(--hub-c-rose-300);
+    --hub-color-status-info-bg:    hsl(210 55% 14%);
+    --hub-color-status-info-fg:    var(--hub-c-sky-300);
+
+    /* Shadow dark variants */
+    --hub-sh-xs: 0 1px 2px rgba(0, 0, 0, 0.4);
+    --hub-sh-sm: 0 2px 4px rgba(0, 0, 0, 0.5),
+                 0 1px 2px rgba(0, 0, 0, 0.4);
+    --hub-sh-md: var(--hub-shadow-md);
+    --hub-sh-lg: 0 12px 32px rgba(0, 0, 0, 0.55),
+                 0 4px 12px rgba(0, 0, 0, 0.4);
+    --hub-sh-xl: 0 24px 60px rgba(0, 0, 0, 0.6),
+                 0 8px 24px rgba(0, 0, 0, 0.4);
+
+    color-scheme: dark;
+  }
+
+  /* ─── System-dark fallback ─────────────────────────────────────────
+   * When the user has not explicitly chosen a theme and the OS prefers
+   * dark, mirror the [data-theme='dark'] block. AgentNews uses this
+   * exact pattern (investigation §1).
+   */
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme='light']) {
+      /* Mirror of the explicit-dark block above. Keep values in sync. */
+      --hub-bg:           #10181f;
+      --hub-bg-2:         #152029;
+      --hub-surface:      #1a2630;
+      --hub-surface-2:    #20303c;
+      --hub-ink:          #d4dde6;
+      --hub-ink-2:        #aebbc8;
+      --hub-muted:        #8b9aab;
+      --hub-muted-2:      #6b7a8c;
+      --hub-border:       #2a3b48;
+      --hub-hairline:     #22323d;
+      --hub-accent:       var(--hub-c-teal-400);
+      --hub-accent-ink:   #67e8f9;
+      --hub-accent-soft:  var(--hub-c-teal-800);
+      --hub-header-bg:    rgba(16, 24, 31, 0.85);
+      --hub-shadow-md:    0 4px 18px -8px rgba(0, 0, 0, 0.55),
+                          0 0 0 1px rgba(255, 255, 255, 0.04);
+
+      --hub-color-bg-canvas:        var(--hub-bg);
+      --hub-color-bg-page:          var(--hub-bg-2);
+      --hub-color-bg-surface:       var(--hub-surface);
+      --hub-color-bg-surface-hover: var(--hub-surface-2);
+      --hub-color-bg-elevated:      var(--hub-surface);
+      --hub-color-fg-primary:       var(--hub-ink);
+      --hub-color-fg-secondary:     var(--hub-ink-2);
+      --hub-color-fg-muted:         var(--hub-muted);
+      --hub-color-fg-on-accent:     var(--hub-bg);  /* mirror of explicit-dark fg-on-accent */
+      --hub-color-border-subtle:    var(--hub-hairline);
+      --hub-color-border-default:   var(--hub-border);
+      --hub-color-border-strong:    var(--hub-muted);
+      --hub-color-accent:           var(--hub-accent);
+      --hub-color-accent-hover:     var(--hub-accent-ink);
+      --hub-color-accent-bg:        var(--hub-accent-soft);
+      --hub-color-accent-fg:        var(--hub-accent);
+      --hub-color-link:             var(--hub-accent);
+      --hub-color-link-hover:       var(--hub-accent-ink);
+
+      color-scheme: dark;
+    }
+  }
+}

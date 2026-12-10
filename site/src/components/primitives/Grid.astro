@@ -1,0 +1,73 @@
+---
+/**
+ * Grid.astro — CSS grid wrapper.
+ *
+ * Purpose: Two modes — explicit fixed column count, or auto-fit
+ * `minmax(min, 1fr)` flow. Per global CLAUDE.md no-fallback rule, the
+ * `min` prop is REQUIRED when `columns === 'auto-fit'` — the frontmatter
+ * throws if it's missing.
+ *
+ * Caution: marketing surfaces /skills, /tips must NOT use min='18rem'
+ * (forbidden — legacy uniform grid).
+ *
+ * Related: project-design.md §S.13.4.1 + §S.13.5.5.
+ * Portability: zero Starlight imports — primitives consume only design tokens.
+ */
+type Gap = '0' | '1' | '2' | '3' | '4' | '5' | '6' | '8' | '10';
+type Tag = 'div' | 'ul' | 'ol';
+
+interface Props {
+  columns?: 'auto-fit' | number;
+  min?: string;
+  gap?: Gap;
+  as?: Tag;
+}
+
+const { columns = 'auto-fit', min, gap = '4', as = 'div' } = Astro.props;
+
+// Global no-fallback rule — explicit exception when required config is absent.
+if (columns === 'auto-fit' && !min) {
+  throw new Error('Grid columns="auto-fit" requires a min prop (e.g. min="20rem"). See §S.13.5.5.');
+}
+
+const Tag = as;
+const columnsAttr = String(columns);
+---
+<Tag
+  class="hub-grid"
+  data-columns={columnsAttr}
+  data-min={min}
+  data-gap={gap}
+  style={
+    columns === 'auto-fit'
+      ? `--hub-grid-min: ${min};`
+      : `--hub-grid-cols: ${columns};`
+  }
+>
+  <slot />
+</Tag>
+
+<style>
+  @layer hub.primitives {
+    .hub-grid {
+      display: grid;
+      min-width: 0;
+    }
+    .hub-grid[data-columns='auto-fit'] {
+      grid-template-columns: repeat(auto-fit, minmax(var(--hub-grid-min, 18rem), 1fr));
+    }
+    .hub-grid:not([data-columns='auto-fit']) {
+      grid-template-columns: repeat(var(--hub-grid-cols, 1), minmax(0, 1fr));
+    }
+
+    .hub-grid[data-gap='0']  { gap: var(--hub-sp-0); }
+    .hub-grid[data-gap='1']  { gap: var(--hub-sp-1); }
+    .hub-grid[data-gap='2']  { gap: var(--hub-sp-2); }
+    .hub-grid[data-gap='3']  { gap: var(--hub-sp-3); }
+    .hub-grid[data-gap='4']  { gap: var(--hub-sp-4); }
+    .hub-grid[data-gap='5']  { gap: var(--hub-sp-5); }
+    .hub-grid[data-gap='6']  { gap: var(--hub-sp-6); }
+    .hub-grid[data-gap='8']  { gap: var(--hub-sp-8); }
+    .hub-grid[data-gap='10'] { gap: var(--hub-sp-10); }
+  }
+</style>

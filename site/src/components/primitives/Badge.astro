@@ -1,0 +1,103 @@
+---
+/**
+ * Badge.astro — Pill-shaped colored label.
+ *
+ * Purpose: The internal driver for AudienceBadge.astro. Selects bg + fg
+ * via data-tone consuming semantic audience / status token pairs.
+ *
+ * Related: project-design.md §S.13.2.4 + §S.13.5.9.
+ * Portability: zero Starlight imports — primitives consume only design tokens.
+ */
+type Tone =
+  | 'neutral'
+  | 'beginner' | 'advanced' | 'both'
+  | 'high' | 'medium' | 'low'
+  | 'success' | 'warning' | 'danger' | 'info';
+type Tag = 'span' | 'div';
+
+interface Props {
+  tone?: Tone;
+  as?: Tag;
+}
+
+const { tone = 'neutral', as = 'span' } = Astro.props;
+const Tag = as;
+---
+<Tag class="hub-badge" data-tone={tone}>
+  <slot />
+</Tag>
+
+<style>
+  @layer hub.primitives {
+    .hub-badge {
+      --hub-badge-radius:  var(--hub-r-pill);
+      --hub-badge-fs:      var(--hub-fs-xs);
+      --hub-badge-fw:      var(--hub-fw-medium);
+      --hub-badge-ls:      var(--hub-ls-loose);
+
+      display: inline-flex;
+      align-items: center;
+      gap: var(--hub-sp-1);
+      padding: var(--hub-sp-0-5) var(--hub-sp-2);
+      border-radius: var(--hub-badge-radius);
+      font-family: var(--hub-type-body);
+      font-size: var(--hub-badge-fs);
+      font-weight: var(--hub-badge-fw);
+      letter-spacing: var(--hub-badge-ls);
+      line-height: 1.3;
+      white-space: nowrap;
+    }
+
+    /* Neutral (default) */
+    .hub-badge[data-tone='neutral'] {
+      background: var(--hub-color-bg-surface);
+      color: var(--hub-color-fg-secondary);
+    }
+
+    /* Audience tones */
+    .hub-badge[data-tone='beginner'] {
+      background: var(--hub-color-audience-beginner-bg);
+      color: var(--hub-color-audience-beginner-fg);
+    }
+    .hub-badge[data-tone='advanced'] {
+      background: var(--hub-color-audience-advanced-bg);
+      color: var(--hub-color-audience-advanced-fg);
+    }
+    .hub-badge[data-tone='both'] {
+      background: var(--hub-color-audience-both-bg);
+      color: var(--hub-color-audience-both-fg);
+    }
+
+    /* Confidence tones */
+    .hub-badge[data-tone='high'] {
+      background: var(--hub-color-confidence-high-bg);
+      color: var(--hub-color-confidence-high-fg);
+    }
+    .hub-badge[data-tone='medium'] {
+      background: var(--hub-color-confidence-medium-bg);
+      color: var(--hub-color-confidence-medium-fg);
+    }
+    .hub-badge[data-tone='low'] {
+      background: var(--hub-color-confidence-low-bg);
+      color: var(--hub-color-confidence-low-fg);
+    }
+
+    /* Status tones */
+    .hub-badge[data-tone='success'] {
+      background: var(--hub-color-status-success-bg);
+      color: var(--hub-color-status-success-fg);
+    }
+    .hub-badge[data-tone='warning'] {
+      background: var(--hub-color-status-warning-bg);
+      color: var(--hub-color-status-warning-fg);
+    }
+    .hub-badge[data-tone='danger'] {
+      background: var(--hub-color-status-danger-bg);
+      color: var(--hub-color-status-danger-fg);
+    }
+    .hub-badge[data-tone='info'] {
+      background: var(--hub-color-status-info-bg);
+      color: var(--hub-color-status-info-fg);
+    }
+  }
+</style>

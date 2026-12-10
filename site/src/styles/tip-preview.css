@@ -1,0 +1,266 @@
+/* /tips/ preview surface.
+   2026-06-02 — moved from a floating hover-popover to a sticky two-column
+   pane (right column of `.tips-shell`). The same `.tip-preview` class is
+   reused for typography; the pane variant (`.tip-preview--pane`) drops
+   the fixed-positioning + shadow chrome and instead sticks below the
+   filter bar inside its grid column.
+   Lives outside any `<style>` block (plain global stylesheet) because the
+   pane content is cloned from a hidden template at runtime and would
+   never receive Astro's scoped-class hash. */
+
+.tip-preview {
+  /* Redefine font-size tokens used by .sl-markdown-content cascade so the
+     inherited h1-h4 rules from content-prose.css resolve to our preview-scale
+     values instead of the marketing-scale ones. Cleaner than specificity
+     escalation — the rules in content-prose.css all read from these tokens. */
+  --hub-fs-2xl: 1rem;        /* h2 */
+  --hub-fs-xl: 1.0625rem;    /* h3 (and our .tip-preview__title) */
+  --hub-fs-lg: 0.9375rem;    /* h4 */
+  --sl-text-h2: 1rem;
+  --sl-text-h3: 1.0625rem;
+  background: var(--hub-surface, #ffffff);
+  color: var(--hub-ink, #0b1e2e);
+  border: 1px solid var(--hub-border, #dce3eb);
+  border-radius: 12px;
+  padding: 1.3rem 1.5rem 1.4rem;
+  font-family: var(--hub-ff-body, system-ui, -apple-system, 'Segoe UI', sans-serif);
+}
+
+/* Pane variant — sticky right column inside `.tips-shell`. The grid
+   below decides the column width; here we just stick.
+   Initial position is offset down by ~5.5rem so the pane's top aligns
+   with the FIRST listing row instead of the cluster heading above it
+   (the heading "Prompting" + its lede + the section's top padding
+   together total roughly that height). Sticky `top` kicks in once you
+   scroll past — at which point the heading offset no longer matters. */
+.tip-preview--pane {
+  position: sticky;
+  /* Sit ~1rem below the sticky filter bar. The filter bar pins at
+     `top: var(--sl-nav-height, 4rem)` and is ~3.25rem tall + padding.
+     `!important` on top + margin-top per the project rule: Starlight ships
+     unlayered CSS that beats our `@layer hub.components` rules in
+     production (works locally because Vite orders CSS differently in dev).
+     Without `!important` here, the published /tips/ page sat the pane
+     ~95px lower than the local render — the Starlight
+     `:not(...) + :not(...) { margin-top: 1rem }` cascade plus other
+     unlayered adjacent-sibling rules pushed it down. */
+  top: calc(var(--sl-nav-height, 4rem) + 4rem) !important;
+  /* 6.5rem (104px) = first-row offset from `.tips-shell` top after the
+     companion `!important` rules in listing-rows.css force section-head
+     title/lede/list margins to 0/canonical values in both local AND
+     prod (defeating the Starlight prose cascade that injects 16-32px
+     on adjacent headings/paragraphs). Computed:
+       section padding-top 16 + head height 64 (title 34 + gap 6 + lede 25)
+       + head margin-bottom 24 + list margin-top 0 = 104px. */
+  margin-top: 6.5rem !important;
+  max-height: calc(100vh - var(--sl-nav-height, 4rem) - 5rem);
+  overflow-y: auto;
+  box-shadow: 0 2px 6px -2px rgba(11, 30, 46, 0.04);
+}
+.tip-preview-pane__placeholder {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+.tip-preview-pane__placeholder[hidden],
+.tip-preview-pane__content[hidden] { display: none; }
+.tip-preview-pane__hint {
+  margin: 0;
+  font-size: 0.875rem;
+  line-height: 1.5;
+  color: var(--hub-muted, #5b6b80);
+}
+/* Soft enter when content swaps in. */
+.tip-preview--pane .tip-preview-pane__content { animation: tip-preview-enter 160ms ease-out; }
+@keyframes tip-preview-enter {
+  from { opacity: 0; transform: translateY(4px); }
+  to   { opacity: 1; transform: translateY(0);    }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tip-preview--pane .tip-preview-pane__content { animation: none; }
+}
+.tip-preview__head {
+  margin: 0 0 1rem 0;
+  padding-bottom: 0.85rem;
+  border-bottom: 1px solid var(--hub-hairline, #ebeff5);
+}
+.tip-preview__eyebrow {
+  margin: 0 0 0.4rem 0;
+  font-family: var(--hub-ff-mono, ui-monospace, monospace);
+  font-size: 0.6875rem;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--hub-accent, #007a8a);
+}
+/* Compound selector required to beat
+   `.sl-markdown-content h3 { font-size: var(--hub-fs-xl) !important }` from
+   content-prose.css — that rule has specificity (0,1,1) and ours needs to
+   exceed it. `.tip-preview .tip-preview__title` = (0,2,0). Same gotcha that
+   bit the compact listing title (Starlight unlayered cascade). */
+.tip-preview .tip-preview__title {
+  margin: 0 !important;
+  font-family: var(--hub-ff-serif, 'Newsreader', Georgia, serif) !important;
+  font-weight: 500 !important;
+  font-size: 1.0625rem !important;
+  line-height: 1.3 !important;
+  letter-spacing: -0.008em !important;
+  color: var(--hub-ink, #0b1e2e) !important;
+}
+
+/* ─── Body prose (cloned from tip markdown) ──────────────────── */
+.tip-preview__body {
+  /* Match the row-summary size on the compact listing
+     (.listing-list--compact .listing-row__summary = 0.875rem). */
+  font-size: 0.875rem;
+  line-height: 1.6;
+  color: var(--hub-ink, #0b1e2e);
+}
+.tip-preview__body p { margin: 0 0 0.9rem 0; }
+.tip-preview__body p:last-child { margin-bottom: 0; }
+/* Same Starlight cascade gotcha — compound selector beats
+   `.sl-markdown-content h2/h3` from content-prose.css. */
+.tip-preview .tip-preview__body h2 {
+  font-family: var(--hub-ff-serif, 'Newsreader', Georgia, serif) !important;
+  font-weight: 500 !important;
+  font-size: 1rem !important;
+  line-height: 1.25 !important;
+  letter-spacing: -0.01em !important;
+  color: var(--hub-ink, #0b1e2e) !important;
+  margin: 1.5rem 0 0.5rem !important;
+  padding-top: 0.9rem !important;
+  border-top: 1px solid var(--hub-hairline, #ebeff5) !important;
+}
+.tip-preview .tip-preview__body h2:first-child {
+  margin-top: 0 !important;
+  padding-top: 0 !important;
+  border-top: 0 !important;
+}
+.tip-preview .tip-preview__body h3 {
+  font-family: var(--hub-ff-serif, 'Newsreader', Georgia, serif) !important;
+  font-weight: 500 !important;
+  font-size: 0.9375rem !important;
+  line-height: 1.3 !important;
+  color: var(--hub-ink, #0b1e2e) !important;
+  margin: 1rem 0 0.35rem !important;
+}
+.tip-preview__body ul,
+.tip-preview__body ol {
+  margin: 0 0 0.9rem 0;
+  padding-left: 1.4rem;
+}
+.tip-preview__body li { margin-bottom: 0.35rem; }
+.tip-preview__body strong {
+  color: var(--hub-ink, #0b1e2e);
+  font-weight: 600;
+}
+.tip-preview__body a {
+  color: var(--hub-accent, #007a8a);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.2em;
+}
+.tip-preview__body :not(pre) > code {
+  font-family: var(--hub-ff-mono, ui-monospace, monospace);
+  font-size: 0.9em;
+  background: var(--hub-surface-2, #f4f6fa);
+  color: var(--hub-accent, #007a8a);
+  padding: 0.08em 0.32em;
+  border-radius: var(--hub-r-sm, 4px);
+}
+.tip-preview__body pre {
+  background: var(--hub-surface-2, #f4f6fa);
+  border: 1px solid var(--hub-hairline, #ebeff5);
+  border-radius: var(--hub-r-md, 8px);
+  padding: 0.9rem 1rem;
+  overflow-x: auto;
+  margin: 0 0 1rem 0;
+}
+.tip-preview__body pre code,
+.tip-preview__body pre code span {
+  font-family: var(--hub-ff-mono, ui-monospace, monospace);
+  font-size: 0.825rem;
+  line-height: 1.55;
+  background: transparent;
+}
+.tip-preview__body blockquote {
+  margin: 0.9rem 0;
+  padding: 0.75rem 1rem;
+  border-left: 3px solid var(--hub-accent, #007a8a);
+  background: color-mix(in srgb, var(--hub-accent, #007a8a) 5%, var(--hub-surface, #ffffff));
+  color: var(--hub-ink-2, #1a3148);
+  border-radius: 0 var(--hub-r-sm, 4px) var(--hub-r-sm, 4px) 0;
+}
+.tip-preview__body blockquote p { margin: 0 0 0.4rem 0; }
+.tip-preview__body blockquote p:last-child { margin-bottom: 0; }
+.tip-preview__body table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 0 0 1rem 0;
+  font-size: 0.9rem;
+}
+.tip-preview__body th,
+.tip-preview__body td {
+  padding: 0.5rem 0.7rem;
+  border-bottom: 1px solid var(--hub-hairline, #ebeff5);
+  text-align: left;
+}
+.tip-preview__body th {
+  font-weight: 600;
+  color: var(--hub-ink, #0b1e2e);
+  background: var(--hub-surface-2, #f4f6fa);
+}
+
+/* The hidden body container — `<script type="text/x-tip-body">` is already
+   non-rendering; this defends against any future rule that would accidentally
+   reveal its content. */
+.listing-row .tip-body-template { display: none !important; }
+
+/* ─── Two-column shell ────────────────────────────────────────────────
+   Below the hero + filter bar, /tips/ runs as a 2-column grid:
+   left = the listing sections (clusters / orphans / empty host),
+   right = the sticky preview pane. Each section inside `.tips-shell__main`
+   keeps its own `<div class="wrap">`, which now naturally fits the
+   narrower column width (max-width was already a ceiling, not a floor).
+   Below 1100px the grid collapses to a single column and the preview
+   pane is hidden — rows fall back to title click-through. */
+.tips-shell {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 420px;
+  gap: 2.5rem;
+  /* Match the body wrap container so the shell aligns with the hero +
+     filter bar above. Pulled from `--hub-container-max` (agentnews
+     primitives) so any future bump of the page width carries through. */
+  max-width: var(--hub-container-max, 80rem);
+  margin: 0 auto;
+  padding: 0 var(--hub-container-pad-desktop, 1.5rem);
+}
+.tips-shell__main { min-width: 0; }
+/* The listing sections inside `__main` already have their own `.wrap`
+   for horizontal padding. Inside this grid column the `.wrap` is
+   redundant — strip its left/right padding so rows align flush with
+   the column edge, but keep the centering for visual safety. */
+.tips-shell__main .section > .wrap {
+  padding-left: 0;
+  padding-right: 0;
+}
+
+@media (max-width: 1100px) {
+  .tips-shell {
+    grid-template-columns: minmax(0, 1fr);
+    /* No right column — let the page width-of-defaults govern. */
+    padding: 0;
+  }
+  .tips-shell__main .section > .wrap {
+    /* Restore the standard wrap padding when we collapse back to one column. */
+    padding-left: var(--hub-container-pad-desktop, 1.5rem);
+    padding-right: var(--hub-container-pad-desktop, 1.5rem);
+  }
+  .tip-preview--pane { display: none; }
+}
+@media (hover: none), (pointer: coarse) {
+  /* Touch devices never trigger hover anyway — drop the pane entirely
+     so the listing flows full-width. */
+  .tips-shell { grid-template-columns: minmax(0, 1fr); }
+  .tip-preview--pane { display: none; }
+}

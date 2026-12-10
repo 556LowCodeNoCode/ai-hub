@@ -1,0 +1,37 @@
+# public-safe — keeps the public repo and the public site free of the bank's
+# name, internal hosts and credentials. See docs/tools/public-safe-check.md.
+
+name: public-safe
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: site/package-lock.json
+
+      - name: Check the repository
+        run: node scripts/check-public-safe.mjs
+
+      - name: Build the site
+        working-directory: site
+        run: |
+          npm ci
+          npm run build
+
+      - name: Check the built site
+        run: node scripts/check-public-safe.mjs site/dist

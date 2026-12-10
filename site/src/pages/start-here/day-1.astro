@@ -1,0 +1,1094 @@
+---
+/**
+ * /start-here/day-1 — docs-style scrollable layout (2026-05-27 redesign).
+ *
+ * Keeps the existing top 5-card `.journey-overview` (per UAT preference) and
+ * adds a Foundations-style two-column main: 240px sticky TOC sidebar | main
+ * scrollable column. Each step renders as a `.day-section` with a clean
+ * title-only header — no "Step X / N" counter, no eyebrow. Body prose is
+ * 48rem justified with hyphens.
+ *
+ * Cascade traps handled:
+ *   - Starlight's unlayered `.sl-markdown-content h2` rule is beaten by a
+ *     compound selector + !important on `.day-section .day-section__title`.
+ *   - `[data-mode="reader"] .foundation-step { max-width: 56rem }` is sidestepped
+ *     by using a unique class (`.day-section__prose`) instead.
+ */
+import { getEntry } from 'astro:content';
+import { createMarkdownProcessor } from '@astrojs/markdown-remark';
+import MarketingShell from '../../components/MarketingShell.astro';
+import remarkGlossaryLink from '../../plugins/remark-glossary-link.ts';
+import remarkShortcutLink from '../../plugins/remark-shortcut-link.ts';
+import { linkGlossaryTerms } from '../../lib/glossary-link-string';
+
+const entry = await getEntry('journeys', 'day-1');
+if (!entry) {
+  throw new Error(
+    "Missing journeys collection entry 'day-1' — expected at /journeys/day-1.md",
+  );
+}
+
+const rawBody: string | undefined = entry.body;
+if (typeof rawBody !== 'string' || rawBody.trim().length === 0) {
+  throw new Error(
+    "journeys/day-1.md has an empty body — expected `## Step N` segmented content.",
+  );
+}
+
+interface ParsedStep {
+  n: number;
+  title: string;
+  bodyMd: string;
+}
+
+function splitSteps(body: string): { intro: string; steps: ParsedStep[] } {
+  const lines = body.split('\n');
+  const headingRe = /^##\s+Step\s+(\d+)\s*[—\-]\s*(.+?)\s*$/;
+  const introLines: string[] = [];
+  const steps: ParsedStep[] = [];
+  let current: ParsedStep | null = null;
+  for (const line of lines) {
+    const match = line.match(headingRe);
+    if (match && match[1] && match[2]) {
+      if (current) steps.push(current);
+      current = { n: Number.parseInt(match[1], 10), title: match[2], bodyMd: '' };
+      continue;
+    }
+    if (current) {
+      current.bodyMd += (current.bodyMd ? '\n' : '') + line;
+    } else {
+      introLines.push(line);
+    }
+  }
+  if (current) steps.push(current);
+  for (const step of steps) {
+    step.bodyMd = step.bodyMd.replace(/\n---\s*\n?\s*$/, '\n').trim();
+  }
+  return { intro: introLines.join('\n').trim(), steps };
+}
+
+const { intro, steps } = splitSteps(rawBody);
+
+if (steps.length === 0) {
+  throw new Error(
+    "journeys/day-1.md contains no `## Step N` headings — Day-1 layout requires step segmentation.",
+  );
+}
+
+const processor = await createMarkdownProcessor({
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  remarkPlugins: [
+    [
+      remarkGlossaryLink as any,
+      { glossaryDir: '../glossary' },
+    ],
+    remarkShortcutLink as any,
+  ],
+});
+
+const renderedSteps = await Promise.all(
+  steps.map(async (step) => {
+    const result = await processor.render(step.bodyMd);
+    return { ...step, html: result.code };
+  }),
+);
+
+const introHtml = intro.length > 0 ? (await processor.render(intro)).code : '';
+
+// Short TOC labels — chosen to fit the 240px sidebar without wrapping.
+// Order must match the step order in journeys/day-1.md.
+const tocLabels: Record<number, string> = {
+  1: 'Open a terminal',
+  2: 'Install Claude Code',
+  3: 'GitHub account',
+  4: 'First session',
+  5: 'Write CLAUDE.md',
+  6: 'Control keys',
+};
+
+const heroTitle = entry.data.title ?? 'Day 1';
+const heroSummary = entry.data.ai_summary;
+---
+
+<MarketingShell
+  title={heroTitle}
+  description={heroSummary}
+  surfaceId="day-1"
+  width="full"
+  hero="none"
+  mode="reader"
+>
+  <section class="hero hero--stack">
+    <div class="wrap">
+      <div class="hero__intro">
+        <h1 class="hero__title">Where to start, <em>practically</em></h1>
+        <p class="hero__lede">
+          <Fragment set:html={linkGlossaryTerms(heroSummary)} />
+          <small>Audience: {entry.data.audience} · ~30 min · {renderedSteps.length} steps</small>
+        </p>
+      </div>
+      <nav class="journey-overview" aria-label="Day 1 steps">
+        <ol>
+          {renderedSteps.map((step) => (
+            <li>
+              <a href={`#d${step.n}`} data-step-id={`d${step.n}`}>
+                <span class="journey-overview__num">{String(step.n).padStart(2, '0')}</span>
+                <span class="journey-overview__label" set:html={step.title.replace(/`([^`]+)`/g, '<code>$1</code>')} />
+              </a>
+            </li>
+          ))}
+        </ol>
+      </nav>
+    </div>
+  </section>
+
+  {/* Temporary heads-up surface — the Sandbox setup walkthrough is
+      shipping later this week. Until then, the external "Sandbox ↗"
+      link still goes to the live but barely-explained current page.
+      This block tells colleagues that a clearer guide is coming and
+      they can peek now if they want. Remove once the new Sandbox
+      page (the one with the "What is it / Why / When" cards) ships. */}
+  <section class="day-sandbox-preview" aria-label="Sandbox setup coming this week">
+    <div class="wrap">
+      <aside class="day-sandbox-preview__card">
+        <span class="day-sandbox-preview__eyebrow">Heads up — landing this week</span>
+        <h2 class="day-sandbox-preview__title">A simpler way to try Claude Code is coming: the <em>Sandbox</em></h2>
+        <p class="day-sandbox-preview__body" set:html={linkGlossaryTerms('The Sandbox is a personal cloud Linux VM with Claude Code already installed — a way to try it (or work with bank data) without putting anything on your laptop. We are shipping a step-by-step setup guide for it by end of the week.')} />
+        <p class="day-sandbox-preview__body">
+          Want to peek now? The current Sandbox page is live, but it may not be obvious what to do with it yet. The clearer walkthrough will live here in a few days.
+        </p>
+        <p class="day-sandbox-preview__actions">
+          <a class="day-sandbox-preview__cta" href="https://claude-code-sandbox.azurewebsites.net/" target="_blank" rel="noopener">Peek at the Sandbox ↗</a>
+        </p>
+      </aside>
+    </div>
+  </section>
+
+  {introHtml.length > 0 && (
+    <section class="day-intro-section" id="intro">
+      <div class="wrap">
+        <div class="journey-intro sl-markdown-content" set:html={introHtml} />
+      </div>
+    </section>
+  )}
+
+  <div class="day-layout wrap">
+    <aside class="day-toc" aria-label="Day 1 steps">
+      <div class="day-toc__inner">
+        <span class="day-toc__eyebrow">Steps</span>
+        <nav>
+          <ol class="day-toc__list">
+            {renderedSteps.map((step) => (
+              <li>
+                <a href={`#d${step.n}`} data-toc-target={`d${step.n}`}>
+                  <span class="day-toc__label">{tocLabels[step.n] ?? step.title}</span>
+                </a>
+              </li>
+            ))}
+          </ol>
+        </nav>
+        <a class="day-toc__skip" href="/tips/">→ Skip to Tips &amp; tricks</a>
+      </div>
+    </aside>
+
+    <div class="day-main">
+      {renderedSteps.map((step) => (
+        <section
+          class="day-section"
+          id={`d${step.n}`}
+          data-step={step.n}
+          aria-label={`Step ${step.n}: ${step.title}`}
+        >
+          <header class="day-section__head">
+            <h2 class="day-section__title" set:html={step.title.replace(/`([^`]+)`/g, '<code>$1</code>')} />
+          </header>
+
+          {step.n === 5 && (
+            <figure
+              class="claudemd-figure"
+              aria-label="Without a CLAUDE.md, the same prompt produces three different reports across three runs. With a CLAUDE.md, the same prompt produces three identical reports."
+            >
+              <div class="claudemd-figure__panels">
+                <article class="claudemd-panel claudemd-panel--without">
+                  <header class="claudemd-panel__head">
+                    <span class="claudemd-panel__eyebrow claudemd-panel__eyebrow--warn">Without CLAUDE.md</span>
+                  </header>
+                  <div class="claudemd-panel__inputs">
+                    <div class="claudemd-icon">
+                      <svg class="claudemd-icon__svg" viewBox="0 0 24 24" aria-hidden="true">
+                        <rect class="claudemd-icon__page" x="3" y="3" width="18" height="18" rx="2" />
+                        <line class="claudemd-icon__line" x1="3" y1="9" x2="21" y2="9" />
+                        <line class="claudemd-icon__line" x1="9" y1="3" x2="9" y2="21" />
+                        <line class="claudemd-icon__line" x1="15" y1="3" x2="15" y2="21" />
+                        <line class="claudemd-icon__line" x1="3" y1="15" x2="21" y2="15" />
+                      </svg>
+                      <span class="claudemd-icon__label">loans.xlsx</span>
+                    </div>
+                  </div>
+                  <div class="claudemd-panel__prompt">
+                    <span class="claudemd-panel__prompt-text">"analyse + report"</span>
+                  </div>
+                  <div class="claudemd-panel__arrow" aria-hidden="true">↓</div>
+                  <div class="claudemd-panel__outputs">
+                    <div class="claudemd-output">
+                      <svg class="claudemd-glyph claudemd-glyph--varied" viewBox="0 0 40 52" aria-hidden="true">
+                        <rect class="claudemd-glyph__page" x="4" y="8" width="32" height="38" rx="2" />
+                        <line class="claudemd-glyph__line" x1="8" y1="16" x2="28" y2="16" />
+                        <line class="claudemd-glyph__line" x1="8" y1="22" x2="20" y2="22" />
+                        <line class="claudemd-glyph__line" x1="8" y1="28" x2="32" y2="28" />
+                        <line class="claudemd-glyph__line" x1="8" y1="34" x2="24" y2="34" />
+                        <line class="claudemd-glyph__line" x1="8" y1="40" x2="30" y2="40" />
+                      </svg>
+                      <span class="claudemd-output__label">Run 1</span>
+                    </div>
+                    <div class="claudemd-output">
+                      <svg class="claudemd-glyph claudemd-glyph--varied" viewBox="0 0 40 52" aria-hidden="true">
+                        <rect class="claudemd-glyph__page" x="6" y="2" width="28" height="48" rx="2" />
+                        <line class="claudemd-glyph__line" x1="10" y1="12" x2="30" y2="12" />
+                        <line class="claudemd-glyph__line" x1="10" y1="22" x2="22" y2="22" />
+                        <line class="claudemd-glyph__line" x1="10" y1="32" x2="28" y2="32" />
+                        <line class="claudemd-glyph__line" x1="10" y1="42" x2="18" y2="42" />
+                      </svg>
+                      <span class="claudemd-output__label">Run 2</span>
+                    </div>
+                    <div class="claudemd-output">
+                      <svg class="claudemd-glyph claudemd-glyph--varied" viewBox="0 0 40 52" aria-hidden="true">
+                        <rect class="claudemd-glyph__page" x="3" y="4" width="34" height="44" rx="2" />
+                        <rect class="claudemd-glyph__title" x="7" y="9" width="20" height="3" rx="0.5" />
+                        <line class="claudemd-glyph__line" x1="7" y1="18" x2="33" y2="18" />
+                        <line class="claudemd-glyph__line" x1="7" y1="24" x2="27" y2="24" />
+                        <line class="claudemd-glyph__line" x1="7" y1="30" x2="33" y2="30" />
+                        <line class="claudemd-glyph__line" x1="7" y1="36" x2="22" y2="36" />
+                        <line class="claudemd-glyph__line" x1="7" y1="42" x2="30" y2="42" />
+                      </svg>
+                      <span class="claudemd-output__label">Run 3</span>
+                    </div>
+                  </div>
+                  <p class="claudemd-panel__caption claudemd-panel__caption--warn">Every run reinvents the wheel.</p>
+                </article>
+
+                <article class="claudemd-panel claudemd-panel--with">
+                  <header class="claudemd-panel__head">
+                    <span class="claudemd-panel__eyebrow claudemd-panel__eyebrow--accent">With CLAUDE.md</span>
+                  </header>
+                  <div class="claudemd-panel__inputs">
+                    <div class="claudemd-icon">
+                      <svg class="claudemd-icon__svg" viewBox="0 0 24 24" aria-hidden="true">
+                        <rect class="claudemd-icon__page" x="3" y="3" width="18" height="18" rx="2" />
+                        <line class="claudemd-icon__line" x1="3" y1="9" x2="21" y2="9" />
+                        <line class="claudemd-icon__line" x1="9" y1="3" x2="9" y2="21" />
+                        <line class="claudemd-icon__line" x1="15" y1="3" x2="15" y2="21" />
+                        <line class="claudemd-icon__line" x1="3" y1="15" x2="21" y2="15" />
+                      </svg>
+                      <span class="claudemd-icon__label">loans.xlsx</span>
+                    </div>
+                    <div class="claudemd-icon claudemd-icon--accent">
+                      <svg class="claudemd-icon__svg" viewBox="0 0 24 24" aria-hidden="true">
+                        <path class="claudemd-icon__page" d="M5 3 L15 3 L20 8 L20 21 L5 21 Z" />
+                        <path class="claudemd-icon__fold" d="M15 3 L15 8 L20 8" />
+                        <line class="claudemd-icon__line" x1="9" y1="13" x2="17" y2="13" />
+                        <line class="claudemd-icon__line" x1="9" y1="16" x2="15" y2="16" />
+                        <line class="claudemd-icon__line" x1="9" y1="19" x2="17" y2="19" />
+                      </svg>
+                      <span class="claudemd-icon__label">CLAUDE.md</span>
+                    </div>
+                  </div>
+                  <div class="claudemd-panel__prompt">
+                    <span class="claudemd-panel__prompt-text">"analyse + report"</span>
+                  </div>
+                  <div class="claudemd-panel__arrow" aria-hidden="true">↓</div>
+                  <div class="claudemd-panel__outputs">
+                    {[1, 2, 3].map((n) => (
+                      <div class="claudemd-output">
+                        <svg class="claudemd-glyph claudemd-glyph--consistent" viewBox="0 0 40 52" aria-hidden="true">
+                          <rect class="claudemd-glyph__page" x="4" y="2" width="32" height="48" rx="2" />
+                          <rect class="claudemd-glyph__title" x="8" y="8" width="18" height="3" rx="0.5" />
+                          <line class="claudemd-glyph__line" x1="8" y1="17" x2="32" y2="17" />
+                          <line class="claudemd-glyph__line" x1="8" y1="23" x2="28" y2="23" />
+                          <line class="claudemd-glyph__line" x1="8" y1="29" x2="32" y2="29" />
+                          <line class="claudemd-glyph__line" x1="8" y1="35" x2="26" y2="35" />
+                          <line class="claudemd-glyph__line" x1="8" y1="41" x2="32" y2="41" />
+                        </svg>
+                        <span class="claudemd-output__label">Run {n}</span>
+                      </div>
+                    ))}
+                  </div>
+                  <p class="claudemd-panel__caption claudemd-panel__caption--accent">Same output, every time.</p>
+                </article>
+              </div>
+              <figcaption class="claudemd-figure__caption">
+                Same folder, same prompt. The only difference is <code>CLAUDE.md</code>.
+              </figcaption>
+            </figure>
+          )}
+
+          <div class="day-section__prose">
+            <div class="day-section__body sl-markdown-content" set:html={step.html} />
+          </div>
+        </section>
+      ))}
+    </div>
+  </div>
+
+  <section class="day-next" id="next">
+    <div class="wrap">
+      <article class="day-next__card">
+        <div class="day-next__body">
+          <span class="day-next__eyebrow">Next →</span>
+          <h2 class="day-next__title">Try it on something real</h2>
+          <p class="day-next__lede" set:html={linkGlossaryTerms("You've installed, signed in, run your first session, and put a CLAUDE.md down. The fastest way to feel productive is to do one real thing — a complaint heatmap, a policy diff, a one-pager from a regulator PDF. Fifteen beginner-friendly use cases across ten bank functions, fifteen to forty-five minutes each.")} />
+          <div class="day-next__actions">
+            <a class="day-next__cta day-next__cta--primary" href="/use-cases/">
+              Open Use Cases →
+            </a>
+            <a class="day-next__cta day-next__cta--secondary" href="/tips/">
+              Or browse Tips &amp; tricks
+            </a>
+          </div>
+        </div>
+      </article>
+    </div>
+  </section>
+</MarketingShell>
+
+<script is:inline>
+  // Drives both the top `.journey-overview` cards AND the sticky `.day-toc`
+  // sidebar. One IntersectionObserver, two highlights kept in sync.
+  (function () {
+    var overviewLinks = Array.from(document.querySelectorAll('.journey-overview [data-step-id]'));
+    var tocLinks = Array.from(document.querySelectorAll('.day-toc [data-toc-target]'));
+    var sections = Array.from(document.querySelectorAll('.day-section[id]'));
+    if (!sections.length) return;
+
+    function setActive(id) {
+      overviewLinks.forEach(function (a) {
+        var li = a.closest('li');
+        if (li) li.dataset.current = a.dataset.stepId === id ? 'true' : 'false';
+      });
+      tocLinks.forEach(function (a) {
+        if (a.getAttribute('data-toc-target') === id) a.setAttribute('data-active', '');
+        else a.removeAttribute('data-active');
+      });
+    }
+    setActive(sections[0].id);
+
+    if (!('IntersectionObserver' in window)) return;
+    var observer = new IntersectionObserver(function (entries) {
+      var visible = entries
+        .filter(function (e) { return e.isIntersecting; })
+        .sort(function (a, b) { return a.boundingClientRect.top - b.boundingClientRect.top; });
+      if (visible.length) setActive(visible[0].target.id);
+    }, { rootMargin: '-25% 0px -60% 0px', threshold: 0 });
+    sections.forEach(function (s) { observer.observe(s); });
+  })();
+</script>
+
+<style>
+  @layer hub.components {
+    /* ─── Sandbox preview callout (temporary) ──────────────────────
+       Sits between the hero step preview and the journey intro. Same
+       accent-bordered card vocabulary as the use-case Step 1 OS picker
+       so it reads as "important context, not a step". Remove the block
+       (and the markup above) once the new Sandbox page ships. */
+    .day-sandbox-preview {
+      padding-block: 1.25rem !important;
+    }
+    .day-sandbox-preview__card {
+      display: block !important;
+      margin: 0 !important;
+      padding: 1.5rem 1.75rem !important;
+      border: 1px solid color-mix(in srgb, var(--hub-accent, #007a8a) 35%, var(--hub-hairline, #ebeff5)) !important;
+      border-left: 4px solid var(--hub-accent, #007a8a) !important;
+      border-radius: var(--hub-r-md, 8px) !important;
+      background: color-mix(in srgb, var(--hub-accent, #007a8a) 5%, var(--hub-surface, #ffffff)) !important;
+    }
+    .day-sandbox-preview__eyebrow {
+      display: block;
+      font-family: var(--hub-ff-mono, ui-monospace, monospace);
+      font-size: 0.6875rem;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--hub-accent-ink, #00525c);
+      margin-bottom: 0.55rem;
+    }
+    .day-sandbox-preview .day-sandbox-preview__title {
+      font-family: var(--hub-ff-serif, Newsreader, Georgia, serif) !important;
+      font-weight: 500 !important;
+      font-size: 1.5rem !important;
+      line-height: 1.2 !important;
+      letter-spacing: -0.01em !important;
+      color: var(--hub-ink, #0b1e2e) !important;
+      margin: 0 0 0.85rem 0 !important;
+    }
+    .day-sandbox-preview__title :global(em) {
+      font-style: italic;
+      color: var(--hub-accent, #007a8a);
+    }
+    .day-sandbox-preview__body {
+      margin: 0 0 0.65rem 0 !important;
+      color: var(--hub-ink-2, #1a3148) !important;
+      font-size: 1rem !important;
+      line-height: 1.6 !important;
+    }
+    .day-sandbox-preview__body :global(strong) {
+      color: var(--hub-ink, #0b1e2e) !important;
+      font-weight: 600 !important;
+    }
+    .day-sandbox-preview__actions {
+      margin: 1rem 0 0 0 !important;
+    }
+    .day-sandbox-preview__cta {
+      display: inline-flex !important;
+      align-items: center !important;
+      padding: 0.6rem 1.2rem !important;
+      background: var(--hub-accent, #007a8a) !important;
+      /* !important per starlight-cascade-gotcha — Starlight's unlayered
+         `a { color }` rule beats us in production builds otherwise. */
+      color: var(--hub-color-fg-on-accent, #ffffff) !important;
+      border: 1px solid var(--hub-accent, #007a8a) !important;
+      border-radius: 8px !important;
+      text-decoration: none !important;
+      font-weight: 600 !important;
+      font-size: 0.9375rem !important;
+      transition: filter 120ms ease !important;
+    }
+    .day-sandbox-preview__cta:hover {
+      filter: brightness(1.06);
+    }
+    @media (max-width: 600px) {
+      .day-sandbox-preview__card {
+        padding: 1.25rem 1.25rem !important;
+      }
+      .day-sandbox-preview .day-sandbox-preview__title {
+        font-size: 1.25rem !important;
+      }
+    }
+
+    /* ─── Intro under hero ─────────────────────────────────────── */
+    /* Custom class (not `.section`) — avoids agentnews-layout's
+       `.section { padding-block: ... }` unlayered rule overriding us. */
+    .day-intro-section {
+      padding-block: 1rem !important;
+    }
+    .journey-intro {
+      color: var(--hub-ink-2);
+      font-size: 1.125rem;
+      line-height: 1.7;
+    }
+    .journey-intro :global(p) {
+      margin: 0 0 1rem 0 !important;
+    }
+    .journey-intro :global(p:last-child) {
+      margin-bottom: 0 !important;
+    }
+    /* Hide markdown `---` separators inside the intro — local renders them
+       with browser-default 32px top+bottom margins (deployed has Starlight's
+       16/0 rule applying). Different visual height on local vs deploy. The
+       separator adds no value in the docs-style layout — kill it both sides. */
+    .journey-intro :global(hr) {
+      display: none !important;
+    }
+
+    /* ─── Top 5-card overview (kept from prior layout) ─────────── */
+    .journey-overview {
+      margin-top: 2rem;
+      padding-top: 1.75rem;
+      border-top: 1px solid var(--hub-hairline);
+    }
+    .journey-overview ol {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: grid;
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+      gap: 0.75rem;
+    }
+    .journey-overview li { margin: 0; }
+    .journey-overview a {
+      display: flex;
+      align-items: flex-start;
+      gap: 0.625rem;
+      padding: 0.875rem 0.875rem 1rem;
+      border: 1px solid var(--hub-hairline);
+      border-radius: var(--hub-r-md);
+      background: var(--hub-surface);
+      color: var(--hub-ink-2);
+      text-decoration: none;
+      transition: border-color 160ms ease, background 160ms ease, transform 160ms ease;
+      height: 100%;
+    }
+    .journey-overview a:hover {
+      border-color: color-mix(in srgb, var(--hub-accent) 50%, var(--hub-hairline));
+      background: color-mix(in srgb, var(--hub-accent) 4%, var(--hub-surface));
+      transform: translateY(-1px);
+    }
+    .journey-overview a:focus-visible {
+      outline: 2px solid var(--hub-accent);
+      outline-offset: 2px;
+    }
+    .journey-overview li[data-current='true'] a {
+      border-color: var(--hub-accent);
+      background: color-mix(in srgb, var(--hub-accent) 8%, var(--hub-surface));
+    }
+    .journey-overview__num {
+      font-family: var(--hub-ff-mono);
+      font-size: 0.6875rem;
+      letter-spacing: 0.08em;
+      color: var(--hub-accent);
+      font-weight: 600;
+      padding-top: 0.1rem;
+      flex: 0 0 auto;
+    }
+    .journey-overview__label {
+      font-family: var(--hub-ff-body);
+      font-size: 0.9375rem;
+      line-height: 1.3;
+      color: var(--hub-ink);
+      letter-spacing: -0.005em;
+    }
+    .journey-overview__label :global(code) {
+      font-family: var(--hub-ff-mono);
+      font-size: 0.875em;
+      background: var(--hub-surface-2);
+      padding: 0.05em 0.3em;
+      border-radius: var(--hub-r-sm);
+    }
+    @media (max-width: 75rem) {
+      .journey-overview ol { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    }
+    @media (max-width: 48rem) {
+      .journey-overview ol { grid-template-columns: 1fr 1fr; }
+    }
+    @media (max-width: 30rem) {
+      .journey-overview ol { grid-template-columns: 1fr; gap: 0.5rem; }
+      .journey-overview a { padding: 0.75rem 0.875rem; }
+    }
+
+    /* ─── Two-column docs layout ───────────────────────────────── */
+    /* !important on layout spacing — unlayered Starlight/agentnews-layout
+       rules on `.wrap` and `.section` beat our @layer rules in production. */
+    .day-layout {
+      display: grid !important;
+      grid-template-columns: 240px minmax(0, 1fr) !important;
+      gap: 3rem !important;
+      padding-block: 1rem 2rem !important;
+      align-items: start !important;
+    }
+    @media (max-width: 960px) {
+      .day-layout {
+        grid-template-columns: 1fr !important;
+        gap: 1.5rem !important;
+      }
+    }
+
+    /* ─── Sticky TOC sidebar ───────────────────────────────────── */
+    .day-toc {
+      position: sticky;
+      top: 5rem;
+      align-self: start;
+    }
+    @media (max-width: 960px) {
+      /* Hide the sidebar STEPS list on phone/tablet — the top
+         .journey-overview cards already act as a visual table of
+         contents, and showing both creates redundant navigation. */
+      .day-toc {
+        display: none;
+      }
+    }
+    .day-toc__inner {
+      display: flex !important;
+      flex-direction: column !important;
+      gap: 1rem !important;
+    }
+    .day-toc__eyebrow {
+      font-family: var(--hub-ff-mono);
+      font-size: 0.6875rem;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--hub-muted);
+      font-weight: 500;
+    }
+    .day-toc__list {
+      list-style: none !important;
+      margin: 0 !important;
+      padding: 0 !important;
+      display: flex !important;
+      flex-direction: column !important;
+      gap: 0.125rem !important;
+      border-left: 2px solid var(--hub-hairline) !important;
+    }
+    .day-toc__list a {
+      display: block;
+      padding: 0.5rem 0.75rem;
+      margin-left: -2px;
+      border-left: 2px solid transparent;
+      color: var(--hub-muted);
+      text-decoration: none;
+      font-size: 0.875rem;
+      line-height: 1.35;
+      transition: color 120ms ease, border-color 120ms ease;
+    }
+    .day-toc__list a:hover { color: var(--hub-ink); }
+    .day-toc__list a[data-active] {
+      color: var(--hub-accent);
+      border-left-color: var(--hub-accent);
+      font-weight: 600;
+    }
+    .day-toc__skip {
+      font-family: var(--hub-ff-mono);
+      font-size: 0.75rem;
+      color: var(--hub-accent);
+      text-decoration: none;
+      padding-top: 0.75rem;
+      border-top: 1px solid var(--hub-hairline);
+      letter-spacing: 0.04em;
+    }
+    .day-toc__skip:hover { text-decoration: underline; }
+
+    /* ─── Main column sections ─────────────────────────────────── */
+    .day-main {
+      display: flex !important;
+      flex-direction: column !important;
+      gap: 4rem !important;
+      min-width: 0 !important;
+    }
+    @media (max-width: 960px) {
+      .day-main { gap: 3rem !important; }
+    }
+    .day-section {
+      padding: 0 !important;
+      scroll-margin-top: 5rem !important;
+    }
+    .day-section__head {
+      margin-bottom: 1.5rem !important;
+      padding-bottom: 1rem !important;
+      border-bottom: 1px solid var(--hub-hairline) !important;
+    }
+    /* !important + compound selector required — Starlight's unlayered
+       `.sl-markdown-content h2` cascade beats class-only selectors. */
+    .day-section .day-section__title {
+      font-family: var(--hub-ff-serif, Newsreader, Georgia, serif) !important;
+      font-weight: 500 !important;
+      font-size: 1.875rem !important;
+      line-height: 1.15 !important;
+      letter-spacing: -0.015em !important;
+      color: var(--hub-ink) !important;
+      margin: 0 !important;
+    }
+    .day-section .day-section__title :global(code) {
+      font-family: var(--hub-ff-mono);
+      font-size: 0.85em;
+      background: var(--hub-surface-2);
+      padding: 0.1em 0.35em;
+      border-radius: var(--hub-r-sm);
+    }
+
+    /* ─── Body prose: 48rem measure, justified ─────────────────── */
+    .day-section__prose {
+      max-width: 48rem !important;
+      scroll-margin-top: 5rem;
+    }
+    /* !important throughout — Starlight's unlayered `.sl-markdown-content`
+       rules (p, blockquote, code, h3) beat our `@layer hub.components`
+       declarations in production builds. Memory: feedback_starlight_unlayered. */
+    .day-section__body {
+      color: var(--hub-ink);
+      font-size: 1rem;
+      line-height: 1.7;
+      text-align: justify !important;
+      hyphens: auto;
+      -webkit-hyphens: auto;
+      word-spacing: 0;
+    }
+    .day-section__body :global(p) { margin: 0 0 1rem 0 !important; }
+    .day-section__body :global(p:last-child) { margin-bottom: 0 !important; }
+    .day-section__body :global(ul),
+    .day-section__body :global(ol),
+    .day-section__body :global(table),
+    .day-section__body :global(pre),
+    .day-section__body :global(blockquote) {
+      text-align: start !important;
+      hyphens: manual;
+    }
+    .day-section__body :global(ul),
+    .day-section__body :global(ol) {
+      margin: 0 0 1rem 0 !important;
+      padding-left: 1.5rem !important;
+    }
+    .day-section__body :global(li) { margin-bottom: 0.5rem !important; }
+    /* Table styling — mirrors Foundations' .foundation-step__body table
+       rules (monospace eyebrow header, hairline rows, top-aligned cells).
+       `table-layout: fixed` + explicit first-col width prevents long
+       provider names like "Anthropic API key" from wrapping awkwardly
+       AND keeps the descriptions readable rather than line-by-letter. */
+    .day-section__body :global(table) {
+      width: 100% !important;
+      table-layout: fixed !important;
+      border-collapse: collapse !important;
+      margin: 1rem 0 1.5rem !important;
+      font-size: 0.9375rem !important;
+    }
+    .day-section__body :global(th),
+    .day-section__body :global(td) {
+      text-align: left !important;
+      padding: 0.625rem 0.75rem !important;
+      border-bottom: 1px solid var(--hub-hairline) !important;
+      vertical-align: top !important;
+      word-wrap: break-word !important;
+    }
+    .day-section__body :global(th:first-child),
+    .day-section__body :global(td:first-child) {
+      width: 30% !important;
+    }
+    .day-section__body :global(th) {
+      font-family: var(--hub-ff-mono) !important;
+      font-size: 0.75rem !important;
+      text-transform: uppercase !important;
+      letter-spacing: 0.12em !important;
+      color: var(--hub-muted) !important;
+      font-weight: 500 !important;
+      border-bottom: 1px solid var(--hub-border, var(--hub-hairline)) !important;
+    }
+    .day-section__body :global(h3) {
+      font-family: var(--hub-ff-serif, Newsreader, Georgia, serif) !important;
+      font-weight: 500 !important;
+      font-size: 1.25rem !important;
+      line-height: 1.25 !important;
+      letter-spacing: -0.01em !important;
+      color: var(--hub-ink) !important;
+      margin: 1.75rem 0 0.75rem !important;
+    }
+    .day-section__body :global(code) {
+      font-family: var(--hub-ff-mono) !important;
+      font-size: 0.95em !important;
+      background: var(--hub-surface-2) !important;
+      padding: 0.1em 0.35em !important;
+      border-radius: var(--hub-r-sm) !important;
+      color: var(--hub-accent) !important;
+    }
+    .day-section__body :global(pre) {
+      background: var(--hub-surface-2) !important;
+      border: 1px solid var(--hub-hairline) !important;
+      border-radius: var(--hub-r-md) !important;
+      padding: 1rem !important;
+      overflow-x: auto !important;
+    }
+    .day-section__body :global(blockquote) {
+      margin: 1rem 0 !important;
+      padding: 0.75rem 1rem !important;
+      border-left: 3px solid var(--hub-accent) !important;
+      background: color-mix(in srgb, var(--hub-accent) 5%, var(--hub-surface)) !important;
+      color: var(--hub-ink-2) !important;
+      border-radius: 0 var(--hub-r-sm) var(--hub-r-sm) 0 !important;
+    }
+    .day-section__body :global(blockquote p) { margin: 0 0 0.5rem 0 !important; }
+    .day-section__body :global(blockquote p:last-child) { margin-bottom: 0 !important; }
+    .day-section__body :global(strong) {
+      color: var(--hub-ink) !important;
+      font-weight: 600 !important;
+    }
+    /* Make links unambiguously look like links: accent colour +
+       always-visible underline (don't rely on hover-to-discover). */
+    .day-section__body :global(a) {
+      color: var(--hub-accent) !important;
+      text-decoration: underline !important;
+      text-decoration-thickness: 1px !important;
+      text-underline-offset: 0.2em !important;
+    }
+    .day-section__body :global(a:hover),
+    .day-section__body :global(a:focus-visible) {
+      text-decoration-thickness: 2px !important;
+    }
+
+    /* ─── Bottom Next card ─────────────────────────────────────── */
+    .day-next {
+      padding-block: 3rem 4rem;
+    }
+    .day-next__card {
+      padding: 2.5rem;
+      border: 1px solid color-mix(in srgb, var(--hub-accent) 30%, var(--hub-hairline));
+      border-radius: var(--hub-r-lg, 12px);
+      background: color-mix(in srgb, var(--hub-accent) 5%, var(--hub-surface));
+      box-shadow: 0 12px 36px -24px color-mix(in srgb, var(--hub-accent) 35%, transparent);
+    }
+    .day-next__eyebrow {
+      display: inline-block;
+      font-family: var(--hub-ff-mono);
+      font-size: 0.75rem;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: var(--hub-accent);
+      font-weight: 600;
+      margin-bottom: 0.5rem;
+    }
+    .day-next .day-next__title {
+      font-family: var(--hub-ff-serif, Newsreader, Georgia, serif) !important;
+      font-weight: 500 !important;
+      font-size: 2rem !important;
+      line-height: 1.15 !important;
+      letter-spacing: -0.015em !important;
+      color: var(--hub-ink) !important;
+      margin: 0 0 0.75rem 0 !important;
+    }
+    .day-next__lede {
+      margin: 0 0 1.5rem 0;
+      max-width: 48rem;
+      font-size: 1.0625rem;
+      line-height: 1.55;
+      color: var(--hub-ink-2);
+    }
+    .day-next__actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+      align-items: center;
+    }
+    .day-next__cta {
+      display: inline-flex;
+      align-items: center;
+      padding: 0.75rem 1.25rem;
+      border-radius: 8px;
+      text-decoration: none;
+      font-weight: 600;
+      font-size: 0.9375rem;
+      transition: background 120ms ease, border-color 120ms ease, filter 120ms ease;
+    }
+    .day-next__cta--primary {
+      background: var(--hub-accent);
+      color: var(--hub-color-fg-on-accent, #ffffff) !important;
+      border: 1px solid var(--hub-accent);
+    }
+    .day-next__cta--primary:hover { filter: brightness(1.05); }
+    .day-next__cta--secondary {
+      background: transparent;
+      color: var(--hub-accent);
+      border: 1px solid color-mix(in srgb, var(--hub-accent) 40%, var(--hub-hairline));
+      font-weight: 500;
+      font-size: 0.875rem;
+    }
+    .day-next__cta--secondary:hover {
+      background: color-mix(in srgb, var(--hub-accent) 8%, transparent);
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .day-toc__list a,
+      .day-next__cta,
+      .journey-overview a {
+        transition: none;
+      }
+    }
+
+    /* ─── Step 6: CLAUDE.md "before vs after" figure ──────────────
+       Visual sibling to Foundations' glass-of-water figure: two
+       panels side-by-side, each composed of small inline SVGs
+       (input icons, prompt pill, output report glyphs). The whole
+       point is that the LEFT outputs have visibly different shapes
+       and the RIGHT outputs are identical — the "chaos vs
+       consistency" reads in 0.5s. */
+    .claudemd-figure {
+      margin: 0 auto 1.75rem !important;
+      max-width: 48rem !important;
+      padding: 0 !important;
+    }
+    /* Flexbox (not grid) for the panels: flex with `align-items: stretch`
+       guarantees both panels share the same top Y *and* the same bottom Y,
+       which the prior grid layout did not (probe showed a 16px Y offset).
+       `align-content: stretch` ensures the row fills the cross-axis. */
+    .claudemd-figure__panels {
+      display: flex;
+      gap: 1rem;
+      align-items: stretch;
+    }
+    @media (max-width: 600px) {
+      .claudemd-figure__panels { flex-direction: column; }
+    }
+    /* !important margin: 0 — Starlight ships an unlayered `article + article`
+       rule that adds margin-top: 16px to the second panel, breaking
+       top-alignment. Same gotcha + fix pattern as Foundations'
+       .foundation-compare__col (see foundations.astro). */
+    .claudemd-panel {
+      flex: 1 1 0;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-start;
+      gap: 0.75rem;
+      margin: 0 !important;
+      padding: 1.25rem 1rem 1.125rem;
+      background: var(--hub-surface);
+      border: 1px solid var(--hub-hairline);
+      border-radius: var(--hub-r-md, 8px);
+      text-align: center;
+    }
+    /* Caption pinned to panel bottom so its Y matches across both
+       panels regardless of content height differences above. */
+    .claudemd-panel__caption {
+      margin-top: auto !important;
+    }
+    .claudemd-panel--with {
+      border-color: color-mix(in srgb, var(--hub-accent) 35%, var(--hub-hairline));
+      background: color-mix(in srgb, var(--hub-accent) 3%, var(--hub-surface));
+    }
+    .claudemd-panel__head { width: 100%; }
+    .claudemd-panel__eyebrow {
+      font-family: var(--hub-ff-mono);
+      font-size: 0.6875rem;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      font-weight: 600;
+      display: inline-block;
+      padding: 0.2rem 0.55rem;
+      border-radius: 999px;
+      line-height: 1.2;
+    }
+    .claudemd-panel__eyebrow--warn {
+      color: #b8860b;
+      background: color-mix(in srgb, #b8860b 12%, transparent);
+    }
+    .claudemd-panel__eyebrow--accent {
+      color: var(--hub-accent);
+      background: color-mix(in srgb, var(--hub-accent) 12%, transparent);
+    }
+    .claudemd-panel__inputs {
+      display: flex;
+      gap: 0.875rem;
+      align-items: flex-end;
+      justify-content: center;
+      min-height: 56px;
+    }
+    .claudemd-icon {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0.3rem;
+    }
+    .claudemd-icon__svg {
+      width: 30px;
+      height: 30px;
+    }
+    .claudemd-icon__page {
+      fill: var(--hub-surface-2);
+      stroke: var(--hub-ink-2);
+      stroke-width: 1.25;
+      stroke-linejoin: round;
+    }
+    .claudemd-icon__fold {
+      fill: none;
+      stroke: var(--hub-ink-2);
+      stroke-width: 1.25;
+      stroke-linejoin: round;
+    }
+    .claudemd-icon__line {
+      stroke: var(--hub-ink-2);
+      stroke-width: 1;
+      stroke-linecap: round;
+    }
+    .claudemd-icon--accent .claudemd-icon__page {
+      stroke: var(--hub-accent);
+      fill: color-mix(in srgb, var(--hub-accent) 10%, var(--hub-surface));
+    }
+    .claudemd-icon--accent .claudemd-icon__fold,
+    .claudemd-icon--accent .claudemd-icon__line {
+      stroke: var(--hub-accent);
+    }
+    .claudemd-icon__label {
+      font-family: var(--hub-ff-mono);
+      font-size: 0.625rem;
+      color: var(--hub-muted);
+      letter-spacing: 0.02em;
+    }
+    .claudemd-panel__prompt {
+      display: inline-block;
+      padding: 0.3rem 0.65rem;
+      background: var(--hub-surface-2);
+      border: 1px solid var(--hub-hairline);
+      border-radius: 999px;
+    }
+    .claudemd-panel__prompt-text {
+      font-family: var(--hub-ff-mono);
+      font-size: 0.6875rem;
+      color: var(--hub-ink-2);
+      font-style: italic;
+    }
+    .claudemd-panel__arrow {
+      font-size: 1rem;
+      color: var(--hub-muted);
+      line-height: 1;
+    }
+    .claudemd-panel__outputs {
+      display: flex;
+      gap: 0.75rem;
+      align-items: flex-end;
+      justify-content: center;
+      width: 100%;
+      min-height: 70px;
+    }
+    .claudemd-output {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0.3rem;
+    }
+    .claudemd-glyph {
+      width: 36px;
+      height: 48px;
+    }
+    .claudemd-glyph__page {
+      fill: var(--hub-surface);
+      stroke-width: 1.25;
+      stroke-linejoin: round;
+    }
+    .claudemd-glyph__title { stroke-width: 0; }
+    .claudemd-glyph__line {
+      stroke-width: 1;
+      stroke-linecap: round;
+    }
+    .claudemd-glyph--varied .claudemd-glyph__page,
+    .claudemd-glyph--varied .claudemd-glyph__line {
+      stroke: var(--hub-muted);
+    }
+    .claudemd-glyph--varied .claudemd-glyph__title {
+      fill: var(--hub-muted);
+    }
+    .claudemd-glyph--consistent .claudemd-glyph__page,
+    .claudemd-glyph--consistent .claudemd-glyph__line {
+      stroke: var(--hub-accent);
+    }
+    .claudemd-glyph--consistent .claudemd-glyph__title {
+      fill: var(--hub-accent);
+    }
+    .claudemd-output__label {
+      font-family: var(--hub-ff-mono);
+      font-size: 0.625rem;
+      color: var(--hub-muted);
+      letter-spacing: 0.02em;
+    }
+    .claudemd-panel__caption {
+      font-size: 0.8125rem;
+      line-height: 1.4;
+      margin: 0.25rem 0 0 0;
+      font-style: italic;
+    }
+    .claudemd-panel__caption--warn { color: #b8860b; }
+    .claudemd-panel__caption--accent { color: var(--hub-accent); }
+    .claudemd-figure__caption {
+      margin-top: 1rem;
+      padding-top: 0.875rem;
+      border-top: 1px solid var(--hub-hairline);
+      font-size: 0.8125rem;
+      line-height: 1.5;
+      color: var(--hub-ink-2);
+      text-align: center;
+    }
+    .claudemd-figure__caption code {
+      font-family: var(--hub-ff-mono);
+      font-size: 0.9em;
+      background: var(--hub-surface-2);
+      padding: 0.1em 0.4em;
+      border-radius: 4px;
+      color: var(--hub-accent);
+    }
+  }
+</style>

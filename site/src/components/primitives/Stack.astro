@@ -1,0 +1,55 @@
+---
+/**
+ * Stack.astro — Vertical flex column with uniform gap.
+ *
+ * Purpose: Stacks children vertically with a single configurable gap.
+ * The default-most layout primitive — used everywhere prose, cards, or
+ * sections are listed.
+ *
+ * Related: project-design.md §S.13.4.1 + §S.13.5.3.
+ * Portability: zero Starlight imports — primitives consume only design tokens.
+ */
+type Gap = '0' | '1' | '2' | '3' | '4' | '5' | '6' | '8' | '10' | '12' | '16' | '20' | '24';
+type Align = 'start' | 'center' | 'end' | 'stretch';
+type Tag = 'div' | 'ul' | 'ol' | 'nav' | 'section' | 'article';
+
+interface Props {
+  gap?: Gap;
+  align?: Align;
+  as?: Tag;
+}
+
+const { gap = '4', align = 'stretch', as = 'div' } = Astro.props;
+const Tag = as;
+---
+<Tag class="hub-stack" data-gap={gap} data-align={align}>
+  <slot />
+</Tag>
+
+<style>
+  @layer hub.primitives {
+    .hub-stack {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+    .hub-stack[data-align='start']   { align-items: flex-start; }
+    .hub-stack[data-align='center']  { align-items: center; }
+    .hub-stack[data-align='end']     { align-items: flex-end; }
+    .hub-stack[data-align='stretch'] { align-items: stretch; }
+
+    .hub-stack[data-gap='0']  { gap: var(--hub-sp-0); }
+    .hub-stack[data-gap='1']  { gap: var(--hub-sp-1); }
+    .hub-stack[data-gap='2']  { gap: var(--hub-sp-2); }
+    .hub-stack[data-gap='3']  { gap: var(--hub-sp-3); }
+    .hub-stack[data-gap='4']  { gap: var(--hub-sp-4); }
+    .hub-stack[data-gap='5']  { gap: var(--hub-sp-5); }
+    .hub-stack[data-gap='6']  { gap: var(--hub-sp-6); }
+    .hub-stack[data-gap='8']  { gap: var(--hub-sp-8); }
+    .hub-stack[data-gap='10'] { gap: var(--hub-sp-10); }
+    .hub-stack[data-gap='12'] { gap: var(--hub-sp-12); }
+    .hub-stack[data-gap='16'] { gap: var(--hub-sp-16); }
+    .hub-stack[data-gap='20'] { gap: var(--hub-sp-20); }
+    .hub-stack[data-gap='24'] { gap: var(--hub-sp-24); }
+  }
+</style>

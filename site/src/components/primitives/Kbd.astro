@@ -1,0 +1,37 @@
+---
+/**
+ * Kbd.astro — Keyboard shortcut display.
+ *
+ * Purpose: Renders <kbd> with mono font and 1px border. Combine inside
+ * <Cluster gap="1"> for a chord (e.g. <Kbd>Cmd</Kbd><Kbd>K</Kbd>).
+ *
+ * Related: project-design.md §S.13.2.4 + §S.13.5.11.
+ * Portability: zero Starlight imports — primitives consume only design tokens.
+ */
+---
+<kbd class="hub-kbd"><slot /></kbd>
+
+<style>
+  @layer hub.primitives {
+    .hub-kbd {
+      --hub-kbd-bg:      var(--hub-color-bg-page);
+      --hub-kbd-fg:      var(--hub-color-fg-secondary);
+      --hub-kbd-border:  var(--hub-color-border-default);
+      --hub-kbd-radius:  var(--hub-r-sm);
+
+      display: inline-flex;
+      align-items: center;
+      padding: var(--hub-sp-px) var(--hub-sp-1-5);
+      background: var(--hub-kbd-bg);
+      color: var(--hub-kbd-fg);
+      border: 1px solid var(--hub-kbd-border);
+      border-bottom-width: 2px;
+      border-radius: var(--hub-kbd-radius);
+      font-family: var(--hub-type-mono);
+      font-size: var(--hub-fs-2xs);
+      line-height: 1.3;
+      font-feature-settings: 'zero' on, 'liga' off;
+      white-space: nowrap;
+    }
+  }
+</style>

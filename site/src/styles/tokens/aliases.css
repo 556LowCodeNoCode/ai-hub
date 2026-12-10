@@ -1,0 +1,89 @@
+/* site/src/styles/tokens/aliases.css
+ *
+ * Tier 3 (cross-system) — Starlight alias block.
+ * The ONE file that binds the redesign to Starlight.
+ *
+ * See TR-13 in docs/design/project-design.md.
+ * Backs AC4 (≥13 --sl-color-* aliases) + AC18 + AC29 (Pagefind retint).
+ *
+ * Pattern: Starlight's Search.astro already aliases --sl-color-* into Pagefind's
+ * --pagefind-ui-* and into BEM selectors. By overriding --sl-color-* we retint
+ * Pagefind + sidebar + TOC + callouts automatically. No --pagefind-ui-* code.
+ *
+ * Scoping flipped 2026-05-24: light is now the default theme (matches AgentNews),
+ * dark is the override.
+ */
+
+@layer tokens {
+  /* ─── LIGHT (default) — matches AgentNews default ─────────────────── */
+  :root,
+  :root[data-theme='light'] {
+    /* ─── Color aliases ─── */
+    /* Modal/surface backgrounds */
+    --sl-color-black:    var(--hub-surface);              /* modal bg */
+    --sl-color-gray-6:   var(--hub-bg-2);                 /* search-button bg, accordion header */
+    --sl-color-gray-5:   var(--hub-border);               /* borders, dividers */
+    --sl-color-gray-4:   var(--hub-muted-2);              /* tree-diagram icon */
+    --sl-color-gray-3:   var(--hub-muted);                /* page icon */
+    --sl-color-gray-2:   var(--hub-ink-2);                /* result-excerpt, mark */
+    --sl-color-gray-1:   var(--hub-ink-2);                /* placeholder, button text */
+
+    /* Foreground roles */
+    --sl-color-white:        var(--hub-ink);              /* result-link text */
+    --sl-color-text:         var(--hub-ink);              /* pagefind primary */
+    --sl-color-text-accent:  var(--hub-accent);           /* close button, clear ::before */
+    --sl-color-text-invert:  #ffffff;                     /* filter checkbox checkmark */
+
+    /* Accent roles */
+    --sl-color-accent:      var(--hub-accent);
+    --sl-color-accent-high: var(--hub-accent-ink);
+    --sl-color-accent-low:  var(--hub-accent-soft);
+
+    /* Backdrop + shadow */
+    --sl-color-backdrop-overlay: var(--hub-color-bg-overlay);
+    --sl-shadow-lg:              var(--hub-sh-lg);
+    --sl-shadow-md:              var(--hub-shadow-md);
+
+    /* Hairline aliases — used by some Starlight surfaces */
+    --sl-color-hairline:        var(--hub-hairline);
+    --sl-color-hairline-light:  var(--hub-hairline);
+    --sl-color-hairline-shade:  var(--hub-border);
+
+    /* ─── Font aliases ─── */
+    /* Propagates the AgentNews type stack to all Starlight chrome —
+     * sidebar, search modal, code blocks, headings. */
+    --sl-font:      var(--hub-ff-body);
+    --sl-font-mono: var(--hub-ff-mono);
+  }
+
+  /* ─── DARK overrides ─────────────────────────────────────────────── */
+  :root[data-theme='dark'] {
+    --sl-color-black:    var(--hub-surface);
+    --sl-color-gray-6:   var(--hub-bg-2);
+    --sl-color-gray-5:   var(--hub-border);
+    --sl-color-gray-4:   var(--hub-muted-2);
+    --sl-color-gray-3:   var(--hub-muted);
+    --sl-color-gray-2:   var(--hub-ink-2);
+    --sl-color-gray-1:   var(--hub-ink);
+
+    --sl-color-white:        var(--hub-ink);
+    --sl-color-text:         var(--hub-ink);
+    --sl-color-text-accent:  var(--hub-accent);
+    --sl-color-text-invert:  var(--hub-bg);
+
+    --sl-color-accent:      var(--hub-accent);
+    --sl-color-accent-high: var(--hub-accent-ink);
+    --sl-color-accent-low:  var(--hub-accent-soft);
+
+    --sl-color-backdrop-overlay: var(--hub-color-bg-overlay);
+    --sl-shadow-lg:              var(--hub-sh-xl);
+    --sl-shadow-md:              var(--hub-shadow-md);
+
+    --sl-color-hairline:        var(--hub-hairline);
+    --sl-color-hairline-light:  var(--hub-hairline);
+    --sl-color-hairline-shade:  var(--hub-border);
+
+    --sl-font:      var(--hub-ff-body);
+    --sl-font-mono: var(--hub-ff-mono);
+  }
+}

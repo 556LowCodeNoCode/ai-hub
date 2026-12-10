@@ -1,0 +1,589 @@
+---
+/**
+ * /use-cases — gallery of beginner-friendly worked examples.
+ *
+ * Reads the `usecases` content collection and renders one large card per
+ * use case. Each card is clickable — opens /use-cases/<slug>/ which renders
+ * the step-by-step body using the same Day-1 style docs layout.
+ *
+ * Hero vocabulary matches Foundations / Day 1 / Tips (per the listing-pages
+ * memory: hero scale + filter integration + parity with Foundations).
+ *
+ * Filter: business unit chips. Implemented inline (no shared TopicFilter)
+ * because the chip vocabulary is a closed enum from the schema, not a
+ * derived topic set — different semantics, simpler interaction.
+ *
+ * Cascade trap reminder: Starlight ships unlayered rules that beat
+ * `@layer hub.components` in production builds. Every layout / spacing /
+ * typography rule below carries `!important` even where it looks redundant
+ * locally. See feedback_starlight_unlayered memory.
+ */
+import { getCollection } from 'astro:content';
+import MarketingShell from '../../components/MarketingShell.astro';
+import PinButton from '../../components/PinButton.astro';
+import { linkGlossaryTerms } from '../../lib/glossary-link-string';
+import '../../styles/listing-rows.css';
+
+const items = (await getCollection('usecases')).sort(
+  (a, b) => a.data.order - b.data.order,
+);
+
+const BUSINESS_UNIT_LABELS: Record<string, string> = {
+  retail: 'Retail',
+  'contact-center': 'Contact center',
+  compliance: 'Compliance',
+  mortgages: 'Mortgages',
+  operations: 'Operations',
+  'process-improvement': 'Process improvement',
+  hr: 'HR',
+  risk: 'Risk',
+  data: 'Data',
+  accounting: 'Accounting',
+};
+
+const allUnits = Array.from(new Set(items.map((u) => u.data.business_unit))).sort();
+---
+
+<MarketingShell
+  title="Use cases"
+  description={`${items.length} beginner-friendly worked examples you can try after Day 1 — each one tackles a real problem from somewhere in the bank.`}
+  surfaceId="use-cases"
+  width="full"
+  hero="none"
+>
+  <section class="hero hero--stack">
+    <div class="wrap">
+      <div class="hero__intro">
+        <h1 class="hero__title">Try it on <em>something real</em></h1>
+        <p class="hero__lede">
+          <Fragment set:html={linkGlossaryTerms("Fifteen worked examples across ten bank functions — a stack of complaints, a credit memo, a regulator PDF, a Greek customer email, an SQL question that died in the gap between data and analyst. Pick one that looks like your day. Each takes 15–45 minutes the first time and a fraction of that once you've done it. And every walkthrough now climbs the same three-rung ladder: run it, make Claude prove it, then level it up into an interactive page.")} />
+          <small>Audience: complete beginner (one capstone for when the loop clicks) · {items.length} use cases · all doable after Day 1</small>
+          <small><a href="/start-here/day-1/">→ haven't done Day 1 yet? Start there.</a></small>
+        </p>
+      </div>
+    </div>
+  </section>
+
+  {/* Sticky filter strip — sibling of the gallery section so it stays
+      visible the whole scroll. Inner `.hero__filter` retains the
+      existing chip layout styling that this page already targets. Unit
+      filter only; audience filter was removed 2026-05-29. */}
+  <section class="listing-filter-bar" data-listing-filter-bar>
+    <div class="wrap">
+      <div class="hero__filter">
+        <form
+          class="topic-filter not-content"
+          data-scope=".usecase-card[data-business-unit]"
+          aria-label="Filter by business unit"
+        >
+          <span class="topic-filter__label">Unit</span>
+          <div class="topic-filter__group" role="group">
+            {allUnits.map((u) => (
+              <button
+                type="button"
+                class="topic-filter__chip"
+                data-topic={u}
+                aria-pressed="false"
+              >
+                {BUSINESS_UNIT_LABELS[u] ?? u}
+              </button>
+            ))}
+            <button
+              type="button"
+              class="topic-filter__clear"
+              data-topic-clear
+              hidden
+            >
+              Clear
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </section>
+
+  <section class="usecase-gallery-section">
+    <div class="wrap">
+      <ul class="usecase-grid" role="list">
+        {items.map((u) => (
+          <li class="usecase-card-wrap" data-pin-context>
+            <a
+              class="usecase-card"
+              href={`/use-cases/${u.id}/`}
+              data-business-unit={u.data.business_unit}
+              data-topics={u.data.topics.join(',')}
+            >
+              <div class="usecase-card__head">
+                <span class="usecase-card__eyebrow">
+                  {BUSINESS_UNIT_LABELS[u.data.business_unit] ?? u.data.business_unit}
+                </span>
+                <span class="usecase-card__chips">
+                  {u.data.difficulty === 'intermediate' && (
+                    <span class="usecase-card__level" title="Builds on earlier use cases — do a couple of beginner ones first">
+                      capstone
+                    </span>
+                  )}
+                  <span class="usecase-card__time" title="Estimated time end-to-end for a newcomer">
+                    <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <circle cx="12" cy="12" r="10" />
+                      <polyline points="12 6 12 12 16 14" />
+                    </svg>
+                    <span>{u.data.time_estimate}</span>
+                  </span>
+                </span>
+              </div>
+              <h2 class="usecase-card__title" data-pin-title>{u.data.title}</h2>
+              <p class="usecase-card__summary" set:html={linkGlossaryTerms(u.data.ai_summary)} />
+              <div class="usecase-card__outcome">
+                <span class="usecase-card__outcome-label">You end up with</span>
+                <p class="usecase-card__outcome-body">{u.data.outcome}</p>
+              </div>
+              <span class="usecase-card__cta">
+                Open the walkthrough <span aria-hidden="true">→</span>
+              </span>
+            </a>
+            {/* Hover-revealed pin button — sits above the anchor, top-right.
+                Mirrors the listing-row__pin pattern on /tips and /skills.
+                Inside an <li> wrapper rather than inside the <a> because
+                you can't legally nest a <button> in an <a>. */}
+            <div class="usecase-card__pin">
+              <PinButton type="use-case" slug={u.id} />
+            </div>
+          </li>
+        ))}
+      </ul>
+
+      <aside class="usecase-gallery-empty" id="usecase-empty" aria-live="polite">
+        <p class="usecase-gallery-empty__title">No use cases for that unit yet</p>
+        <p class="usecase-gallery-empty__body">More are coming — pick a different unit, or tap "All".</p>
+        <button type="button" class="usecase-gallery-empty__action" data-unit-clear>Show all</button>
+      </aside>
+    </div>
+  </section>
+
+  <section class="usecase-finale">
+    <div class="wrap">
+      <article class="usecase-finale__card">
+        <span class="usecase-finale__eyebrow">Pattern recognition</span>
+        <h2 class="usecase-finale__title">Notice the shape of all fifteen</h2>
+        <p class="usecase-finale__lede">
+          Same loop every time. Get the input as a file. Open Claude Code in the folder. Write the prompt as a briefing, not a one-liner. Review what came back — then make Claude <em>prove</em> its own output with real commands, not assurances. Save the rules in a CLAUDE.md so the second run is one line. And when the markdown version earns its keep, level it up: <em>"turn this into a single self-contained interactive HTML file I can open by double-clicking."</em> Once that shape clicks, you'll start spotting it in your own work — and that's when the hub stops being a reference and starts being muscle memory. The capstone use case chains the whole loop into a one-line Monday pipeline.
+        </p>
+        <div class="usecase-finale__actions">
+          <a class="usecase-finale__cta usecase-finale__cta--primary" href="/tips/">
+            → Tips &amp; tricks for the prompts
+          </a>
+          <a class="usecase-finale__cta usecase-finale__cta--secondary" href="/skills/">
+            Or browse skills that automate the patterns
+          </a>
+        </div>
+      </article>
+    </div>
+  </section>
+
+  <script is:inline>
+    (function () {
+      // Same semantics as the global TopicFilter component but scoped to
+      // use-case cards via `data-business-unit`. No "All" chip — zero
+      // pressed = show everything; "Clear" link appears when any chip is
+      // pressed. Multi-select OR across pressed chips.
+      var form = document.querySelector('.topic-filter[aria-label="Filter by business unit"]');
+      if (!form) return;
+      var chips = Array.from(form.querySelectorAll('.topic-filter__chip'));
+      var clearBtn = form.querySelector('[data-topic-clear]');
+      var cards = Array.from(document.querySelectorAll('.usecase-card[data-business-unit]'));
+      var empty = document.getElementById('usecase-empty');
+
+      function selected() {
+        return chips
+          .filter(function (c) { return c.getAttribute('aria-pressed') === 'true'; })
+          .map(function (c) { return c.dataset.topic; })
+          .filter(Boolean);
+      }
+
+      function apply() {
+        var sel = selected();
+        if (clearBtn) clearBtn.hidden = sel.length === 0;
+        var visible = 0;
+        cards.forEach(function (c) {
+          var match = sel.length === 0 || sel.indexOf(c.dataset.businessUnit) !== -1;
+          var li = c.parentElement;
+          // Use a data attribute (paired with a CSS rule below) instead
+          // of inline `style.display = 'none'`. The .usecase-card-wrap
+          // base rule sets `display: block !important` (needed against
+          // Starlight's list-item default), which would otherwise defeat
+          // any inline display change.
+          if (li) {
+            if (match) li.removeAttribute('data-filtered-out');
+            else li.setAttribute('data-filtered-out', '');
+          }
+          if (match) visible += 1;
+        });
+        if (empty) empty.setAttribute('data-visible', visible === 0 ? 'true' : 'false');
+      }
+
+      chips.forEach(function (chip) {
+        chip.addEventListener('click', function () {
+          var pressed = chip.getAttribute('aria-pressed') === 'true';
+          chip.setAttribute('aria-pressed', pressed ? 'false' : 'true');
+          apply();
+        });
+      });
+      if (clearBtn) {
+        clearBtn.addEventListener('click', function () {
+          chips.forEach(function (c) { c.setAttribute('aria-pressed', 'false'); });
+          apply();
+        });
+      }
+      apply();
+    })();
+  </script>
+</MarketingShell>
+
+<script>
+  import '../../scripts/sticky-filter-bar.ts';
+</script>
+
+<style>
+  @layer hub.components {
+    /* 2026-06-02 round 3 — the page-scoped `:global(.hero__filter
+       .topic-filter*)` overrides that used to live here (chip vocabulary
+       + column layout) are now redundant with the shared sticky-strip
+       rules in listing-rows.css, and the `flex-direction: column` rule
+       in particular was defeating the new `display: contents` inline
+       flow. All removed. */
+    /* ─── Hero → first section gap (matches listing-rows.css) ──── */
+    .hero--stack:has(.hero__filter) {
+      padding-bottom: 1.5rem !important;
+      border-bottom: 0 !important;
+    }
+    .hero--stack:has(.hero__filter) + .usecase-gallery-section {
+      padding-block-start: 2rem !important;
+      border-top: 1px solid var(--hub-hairline, #ebeff5);
+    }
+
+    /* ─── Gallery section + grid ───────────────────────────────── */
+    .usecase-gallery-section {
+      padding-block: 2.5rem 3rem !important;
+    }
+    .usecase-grid {
+      list-style: none !important;
+      margin: 0 !important;
+      padding: 0 !important;
+      display: grid !important;
+      grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+      gap: 1.25rem !important;
+    }
+    .usecase-grid > li { margin: 0 !important; }
+    .usecase-grid > li::marker { content: '' !important; }
+    @media (max-width: 880px) {
+      .usecase-grid { grid-template-columns: 1fr !important; }
+    }
+
+    /* ─── Pin wrapper ──────────────────────────────────────────────
+       Wraps the <a> card so we have a positioned container for the pin
+       button without nesting <button> inside <a>. Hover-reveal mirrors
+       the .listing-row__pin pattern on /tips and /skills: hidden at rest,
+       fades in on row hover or when the pin itself gets keyboard focus. */
+    .usecase-card-wrap {
+      position: relative !important;
+      display: block !important;
+    }
+    /* Filter hidden state — JS toggles `data-filtered-out` on the <li>
+       when its card's business-unit isn't in the active selection. Needs
+       `!important` to beat the base `display: block !important` rule. */
+    .usecase-card-wrap[data-filtered-out] {
+      display: none !important;
+    }
+    .usecase-card__pin {
+      position: absolute !important;
+      top: 0.85rem !important;
+      right: 0.85rem !important;
+      z-index: 3 !important;
+      opacity: 0 !important;
+      pointer-events: none !important;
+      transition: opacity 140ms ease !important;
+    }
+    .usecase-card-wrap:hover .usecase-card__pin,
+    .usecase-card-wrap:focus-within .usecase-card__pin,
+    .usecase-card__pin:has(.hub-pin[aria-pressed='true']) {
+      opacity: 1 !important;
+      pointer-events: auto !important;
+    }
+    /* When the use case is pinned, the icon stays visible at rest with a
+       lower-key opacity so the user can spot what they already saved. */
+    .usecase-card__pin:has(.hub-pin[aria-pressed='true']) {
+      opacity: 0.85 !important;
+    }
+    /* Touch devices: no real hover state, so always show the pin so users
+       can actually tap it. */
+    @media (hover: none) {
+      .usecase-card__pin {
+        opacity: 1 !important;
+        pointer-events: auto !important;
+      }
+    }
+
+    /* ─── Card ─────────────────────────────────────────────────── */
+    .usecase-card {
+      display: flex !important;
+      flex-direction: column !important;
+      height: 100% !important;
+      padding: 1.5rem 1.5rem 1.625rem !important;
+      background: var(--hub-surface, #ffffff) !important;
+      border: 1px solid var(--hub-border, #dce3eb) !important;
+      border-radius: var(--hub-r-lg, 12px) !important;
+      text-decoration: none !important;
+      color: inherit !important;
+      transition:
+        border-color 160ms ease,
+        background   160ms ease,
+        transform    160ms ease,
+        box-shadow   160ms ease !important;
+    }
+    .usecase-card:hover {
+      border-color: color-mix(in srgb, var(--hub-accent, #007a8a) 55%, var(--hub-border, #dce3eb)) !important;
+      background: color-mix(in srgb, var(--hub-accent, #007a8a) 3%, var(--hub-surface, #ffffff)) !important;
+      transform: translateY(-2px) !important;
+      box-shadow: 0 14px 28px -22px color-mix(in srgb, var(--hub-accent, #007a8a) 50%, transparent) !important;
+    }
+    .usecase-card:focus-visible {
+      outline: 2px solid var(--hub-accent, #007a8a);
+      outline-offset: 2px;
+    }
+    .usecase-card__head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+      margin-bottom: 0.85rem;
+      padding-bottom: 0.85rem;
+      /* At rest the time chip sits flush against the card's right edge
+         (cleanest balance with the eyebrow on the left). On hover /
+         focus-within / pinned, the pin overlay appears in the top-right
+         — nudge the head's right padding so the chip slides left and
+         doesn't collide. Same trigger condition as `.usecase-card__pin`. */
+      padding-right: 0;
+      transition: padding-right 140ms ease;
+      border-bottom: 1px solid var(--hub-hairline, #ebeff5);
+    }
+    .usecase-card-wrap:hover .usecase-card__head,
+    .usecase-card-wrap:focus-within .usecase-card__head,
+    .usecase-card-wrap:has(.hub-pin[aria-pressed='true']) .usecase-card__head {
+      padding-right: 2.25rem;
+    }
+    /* Touch devices — pin overlay is always visible (no hover state),
+       so reserve the space permanently. */
+    @media (hover: none) {
+      .usecase-card__head {
+        padding-right: 2.25rem;
+      }
+    }
+    .usecase-card__eyebrow {
+      font-family: var(--hub-ff-mono, ui-monospace, monospace);
+      font-size: 0.6875rem;
+      font-weight: 600;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--hub-accent, #007a8a);
+    }
+    .usecase-card__chips {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+    }
+    .usecase-card__time {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.3rem;
+      padding: 0.18rem 0.55rem;
+      font-family: var(--hub-ff-mono, ui-monospace, monospace);
+      font-size: 0.6875rem;
+      font-weight: 600;
+      color: var(--hub-ink-2, #1a3148);
+      background: var(--hub-surface-2, #f4f6fa);
+      border: 1px solid var(--hub-hairline, #ebeff5);
+      border-radius: 999px;
+    }
+    .usecase-card__level {
+      display: inline-flex;
+      align-items: center;
+      padding: 0.18rem 0.55rem;
+      font-family: var(--hub-ff-mono, ui-monospace, monospace);
+      font-size: 0.6875rem;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      /* !important per starlight-cascade-gotcha.md write-time posture */
+      color: var(--hub-color-fg-on-accent, #ffffff) !important;
+      background: var(--hub-accent, #007a8a) !important;
+      border: 1px solid var(--hub-accent, #007a8a);
+      border-radius: 999px;
+    }
+    .usecase-card .usecase-card__title {
+      font-family: var(--hub-ff-serif, Newsreader, Georgia, serif) !important;
+      font-weight: 500 !important;
+      font-size: 1.4rem !important;
+      line-height: 1.2 !important;
+      letter-spacing: -0.012em !important;
+      color: var(--hub-ink, #0b1e2e) !important;
+      margin: 0 0 0.65rem 0 !important;
+    }
+    .usecase-card__summary {
+      margin: 0 0 1rem 0 !important;
+      font-size: 0.9375rem !important;
+      line-height: 1.55 !important;
+      color: var(--hub-ink-2, #1a3148) !important;
+    }
+    .usecase-card__outcome {
+      margin-top: auto;
+      padding: 0.65rem 0.85rem 0.7rem;
+      border-left: 3px solid var(--hub-accent, #007a8a);
+      background: color-mix(in srgb, var(--hub-accent, #007a8a) 6%, var(--hub-surface-2, #f4f6fa));
+      border-radius: 0 6px 6px 0;
+    }
+    .usecase-card__outcome-label {
+      display: block;
+      font-family: var(--hub-ff-mono, ui-monospace, monospace);
+      font-size: 0.625rem;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--hub-accent-ink, #00525c);
+      margin-bottom: 0.25rem;
+    }
+    .usecase-card__outcome-body {
+      margin: 0 !important;
+      font-size: 0.875rem !important;
+      line-height: 1.5 !important;
+      color: var(--hub-ink, #0b1e2e) !important;
+    }
+    .usecase-card__cta {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      margin-top: 1rem;
+      font-family: var(--hub-ff-mono, ui-monospace, monospace);
+      font-size: 0.75rem;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      color: var(--hub-accent, #007a8a);
+    }
+    .usecase-card:hover .usecase-card__cta {
+      text-decoration: underline;
+      text-decoration-thickness: 1px;
+      text-underline-offset: 0.25em;
+    }
+
+    /* ─── Empty state ──────────────────────────────────────────── */
+    .usecase-gallery-empty {
+      display: none;
+      text-align: center;
+      padding: 3rem 1.5rem;
+      border: 1px dashed var(--hub-border, #dce3eb);
+      border-radius: 12px;
+      color: var(--hub-muted, #5b6b80);
+      margin-top: 1.5rem;
+    }
+    .usecase-gallery-empty[data-visible='true'] { display: block; }
+    .usecase-gallery-empty__title {
+      margin: 0 0 0.4rem;
+      font-family: var(--hub-ff-serif, Newsreader, Georgia, serif);
+      font-weight: 500;
+      font-size: 1.2rem;
+      color: var(--hub-ink, #0b1e2e);
+    }
+    .usecase-gallery-empty__body {
+      margin: 0 0 1rem;
+      font-size: 0.9375rem;
+    }
+    .usecase-gallery-empty__action {
+      display: inline-block;
+      padding: 0.4rem 1rem;
+      font-family: var(--hub-ff-body);
+      font-size: 0.875rem;
+      font-weight: 500;
+      color: var(--hub-accent-ink, #00525c);
+      background: transparent;
+      border: 1px solid var(--hub-accent, #007a8a);
+      border-radius: 999px;
+      cursor: pointer;
+    }
+
+    /* ─── Finale card ──────────────────────────────────────────── */
+    .usecase-finale {
+      padding-block: 2rem 4rem;
+    }
+    .usecase-finale__card {
+      padding: 2.5rem;
+      border: 1px solid color-mix(in srgb, var(--hub-accent, #007a8a) 25%, var(--hub-hairline, #ebeff5));
+      border-radius: var(--hub-r-lg, 12px);
+      background: color-mix(in srgb, var(--hub-accent, #007a8a) 4%, var(--hub-surface, #ffffff));
+      box-shadow: 0 12px 36px -28px color-mix(in srgb, var(--hub-accent, #007a8a) 35%, transparent);
+    }
+    .usecase-finale__eyebrow {
+      display: inline-block;
+      font-family: var(--hub-ff-mono, ui-monospace, monospace);
+      font-size: 0.75rem;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: var(--hub-accent, #007a8a);
+      font-weight: 600;
+      margin-bottom: 0.5rem;
+    }
+    .usecase-finale .usecase-finale__title {
+      font-family: var(--hub-ff-serif, Newsreader, Georgia, serif) !important;
+      font-weight: 500 !important;
+      font-size: 1.875rem !important;
+      line-height: 1.15 !important;
+      letter-spacing: -0.015em !important;
+      color: var(--hub-ink, #0b1e2e) !important;
+      margin: 0 0 0.75rem 0 !important;
+    }
+    .usecase-finale__lede {
+      margin: 0 0 1.5rem 0;
+      max-width: 56rem;
+      font-size: 1rem;
+      line-height: 1.65;
+      color: var(--hub-ink-2, #1a3148);
+    }
+    .usecase-finale__actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.65rem;
+      align-items: center;
+    }
+    .usecase-finale__cta {
+      display: inline-flex;
+      align-items: center;
+      padding: 0.6rem 1.1rem;
+      border-radius: 8px;
+      text-decoration: none;
+      font-weight: 600;
+      font-size: 0.875rem;
+      transition: background 120ms ease, border-color 120ms ease, filter 120ms ease;
+    }
+    .usecase-finale__cta--primary {
+      background: var(--hub-accent, #007a8a);
+      color: var(--hub-color-fg-on-accent, #ffffff) !important;
+      border: 1px solid var(--hub-accent, #007a8a);
+    }
+    .usecase-finale__cta--primary:hover { filter: brightness(1.06); }
+    .usecase-finale__cta--secondary {
+      background: transparent;
+      color: var(--hub-accent, #007a8a);
+      border: 1px solid color-mix(in srgb, var(--hub-accent, #007a8a) 40%, var(--hub-hairline, #ebeff5));
+      font-weight: 500;
+    }
+    .usecase-finale__cta--secondary:hover {
+      background: color-mix(in srgb, var(--hub-accent, #007a8a) 8%, transparent);
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .usecase-card,
+      .usecase-finale__cta {
+        transition: none !important;
+      }
+    }
+  }
+</style>

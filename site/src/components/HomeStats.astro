@@ -1,0 +1,123 @@
+---
+/**
+ * HomeStats.astro — Build-time content counts strip for the homepage.
+ *
+ * Reads four content collections (skills, tips, glossary, usecases) at SSG
+ * time and renders a 2×2 editorial counts panel in the homepage hero
+ * end-slot. CSS Grid with full-width separator <div>s spans both columns.
+ *
+ * Portability: zero Starlight imports — uses primitives + design tokens only.
+ */
+import { getCollection } from 'astro:content';
+import Eyebrow from './primitives/Eyebrow.astro';
+
+const [skills, tips, glossary, usecases] = await Promise.all([
+  getCollection('skills'),
+  getCollection('tips'),
+  getCollection('glossary'),
+  getCollection('usecases'),
+]);
+
+type Stat = { label: string; value: number };
+
+const stats: ReadonlyArray<Stat> = [
+  { label: 'skills',    value: skills.length    },
+  { label: 'tips',      value: tips.length      },
+  { label: 'glossary',  value: glossary.length  },
+  { label: 'use cases', value: usecases.length  },
+];
+---
+<div class="home-stats" data-tabular>
+  <Eyebrow tone="accent">By the numbers</Eyebrow>
+  <div class="home-stats__panel">
+    <div class="home-stats__divider" role="separator" aria-hidden="true"></div>
+
+    <div class="home-stats__cell">
+      <span class="home-stats__value">{stats[0]!.value}</span>
+      <span class="home-stats__label">{stats[0]!.label}</span>
+    </div>
+    <div class="home-stats__cell">
+      <span class="home-stats__value">{stats[1]!.value}</span>
+      <span class="home-stats__label">{stats[1]!.label}</span>
+    </div>
+
+    <div class="home-stats__divider" role="separator" aria-hidden="true"></div>
+
+    <div class="home-stats__cell">
+      <span class="home-stats__value">{stats[2]!.value}</span>
+      <span class="home-stats__label">{stats[2]!.label}</span>
+    </div>
+    <div class="home-stats__cell">
+      <span class="home-stats__value">{stats[3]!.value}</span>
+      <span class="home-stats__label">{stats[3]!.label}</span>
+    </div>
+  </div>
+</div>
+
+<style>
+  @layer hub.components {
+    .home-stats {
+      display: flex;
+      flex-direction: column;
+      gap: var(--hub-sp-6);
+      padding-block: var(--hub-sp-4);
+    }
+
+    /* CSS Grid: 2 columns. Auto-placement fills row-major. Each separator
+     * spans both columns via grid-column: 1 / -1, drawing one continuous
+     * hairline at its row position. Total grid rows: 4 (sep, cells, sep,
+     * cells) — but auto rows means we don't have to declare them. */
+    .home-stats__panel {
+      display: grid !important;
+      grid-template-columns: 1fr 1fr !important;
+      column-gap: var(--hub-sp-6);
+      row-gap: var(--hub-sp-3);
+    }
+
+    .home-stats__divider {
+      grid-column: 1 / -1;
+      height: 1px;
+      background: var(--hub-color-border-subtle);
+    }
+
+    .home-stats__cell {
+      display: flex;
+      flex-direction: column;
+      gap: var(--hub-sp-1);
+      align-items: flex-start;
+      min-width: 0;
+    }
+
+    .home-stats__value {
+      margin: 0;
+      font-family: var(--hub-type-display);
+      font-size: var(--hub-fs-display-md);
+      font-weight: var(--hub-fw-extrabold);
+      font-feature-settings: var(--hub-ff-features-tabular);
+      font-variant-numeric: tabular-nums;
+      font-variation-settings: 'opsz' var(--hub-opsz-display);
+      color: var(--hub-color-fg-primary);
+      letter-spacing: var(--hub-ls-tight);
+      line-height: 1;
+    }
+
+    .home-stats__label {
+      margin: 0;
+      font-family: var(--hub-type-mono);
+      font-size: var(--hub-fs-xs);
+      letter-spacing: var(--hub-ls-wide);
+      text-transform: uppercase;
+      color: var(--hub-color-fg-muted);
+    }
+
+    @container hub-section (min-width: 40rem) {
+      .home-stats__panel {
+        column-gap: var(--hub-sp-8);
+        row-gap: var(--hub-sp-4);
+      }
+      .home-stats__value {
+        font-size: var(--hub-fs-display-lg);
+      }
+    }
+  }
+</style>

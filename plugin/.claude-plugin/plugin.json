@@ -1,0 +1,8 @@
+{
+  "name": "ai-hub",
+  "description": "AI Hub — Claude Code knowledge hub for bank colleagues. Skills catalog, tips & tricks, onboarding journeys, glossary — accessible inside Claude Code via /hub-* commands.",
+  "author": {
+    "name": "AI Hub",
+    "url": "https://github.com/556LowCodeNoCode/ai-hub"
+  }
+}

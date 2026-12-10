@@ -1,0 +1,298 @@
+/* site/src/styles/tokens/primitives.css
+ *
+ * Tier 1 — Primitive tokens. Raw values. Theme-neutral.
+ * Components and the semantic tier resolve against these.
+ *
+ * Related: project-design.md §S.13.2.2 (Primitive tier — raw values).
+ * Backs AC1 (≥60 tokens; this file alone declares ~135).
+ *
+ * Scoping: declared under :root because primitives never change between dark
+ * and light. Only the semantic tier (semantic.css) rebinds them.
+ */
+
+@layer tokens {
+  :root {
+    /* ─────────────────────────────────────────────────────────────────
+     * Color primitives — six OKLCH-tuned ramps, 11 steps each (50..950).
+     * ───────────────────────────────────────────────────────────────── */
+
+    /* Slate — neutral cool gray (workhorse — surfaces, borders, body type)
+     * Re-anchored 2026-05-24 to AgentNews aesthetic palette.
+     * Hex values pulled directly from AgentNews home-inline-styles.css. */
+    --hub-c-slate-50:  #f4f6f9;  /* AgentNews --bg light */
+    --hub-c-slate-100: #eef2f7;  /* AgentNews --bg-2 light */
+    --hub-c-slate-150: #ebeff5;  /* AgentNews --hairline light (new step) */
+    --hub-c-slate-200: #dce3eb;  /* AgentNews --border light */
+    --hub-c-slate-300: #c0cad6;  /* interpolated */
+    --hub-c-slate-400: #8392a6;  /* AgentNews --muted-2 light */
+    --hub-c-slate-500: #5b6b80;  /* AgentNews --muted light */
+    --hub-c-slate-600: #3a4c63;  /* interpolated */
+    --hub-c-slate-700: #1a3148;  /* AgentNews --ink-2 light */
+    --hub-c-slate-800: #14232c;  /* AgentNews --surface dark */
+    --hub-c-slate-850: #0f1c24;  /* AgentNews --bg-2 dark (new step) */
+    --hub-c-slate-900: #0b1e2e;  /* AgentNews --ink light */
+    --hub-c-slate-950: #0b1419;  /* AgentNews --bg dark */
+
+    /* Teal — AgentNews accent (added 2026-05-24).
+     * Replaces violet as primary accent in semantic tier. */
+    --hub-c-teal-50:  #e0f2f4;  /* AgentNews --accent-soft light */
+    --hub-c-teal-100: #b8e0e3;  /* interpolated */
+    --hub-c-teal-200: #80c8cd;  /* interpolated */
+    --hub-c-teal-300: #4cb4ba;  /* interpolated */
+    --hub-c-teal-400: #2dd4bf;  /* AgentNews --accent dark (brighter) */
+    --hub-c-teal-500: #007a8a;  /* AgentNews --accent light */
+    --hub-c-teal-600: #00525c;  /* AgentNews --accent-ink light */
+    --hub-c-teal-700: #003c44;  /* interpolated */
+    --hub-c-teal-800: #0a3a42;  /* AgentNews --accent-soft dark */
+    --hub-c-teal-900: #052329;  /* interpolated */
+    --hub-c-teal-950: #021419;  /* interpolated */
+
+    /* Violet — legacy accent (pre-AgentNews retune). Kept for non-marketing
+     * components that haven't migrated. Marked deprecated; do not reuse. */
+    --hub-c-violet-50:  hsl(265 100% 97%);
+    --hub-c-violet-100: hsl(265 95% 92%);
+    --hub-c-violet-200: hsl(265 92% 85%);
+    --hub-c-violet-300: hsl(265 90% 75%);
+    --hub-c-violet-400: hsl(265 88% 68%);
+    --hub-c-violet-500: hsl(265 85% 60%);
+    --hub-c-violet-600: hsl(265 78% 50%);
+    --hub-c-violet-700: hsl(265 70% 40%);
+    --hub-c-violet-800: hsl(265 65% 30%);
+    --hub-c-violet-900: hsl(265 60% 22%);
+    --hub-c-violet-950: hsl(265 55% 14%);
+
+    /* Emerald — audience-beginner / success */
+    --hub-c-emerald-50:  hsl(155 70% 96%);
+    --hub-c-emerald-100: hsl(155 65% 88%);
+    --hub-c-emerald-200: hsl(155 60% 78%);
+    --hub-c-emerald-300: hsl(155 55% 65%);
+    --hub-c-emerald-400: hsl(155 50% 52%);
+    --hub-c-emerald-500: hsl(155 60% 42%);
+    --hub-c-emerald-600: hsl(155 65% 33%);
+    --hub-c-emerald-700: hsl(155 60% 25%);
+    --hub-c-emerald-800: hsl(155 55% 18%);
+    --hub-c-emerald-900: hsl(155 50% 12%);
+    --hub-c-emerald-950: hsl(155 45% 7%);
+
+    /* Amber — audience-advanced / confidence-medium / warning */
+    --hub-c-amber-50:  hsl(38 95% 96%);
+    --hub-c-amber-100: hsl(38 92% 88%);
+    --hub-c-amber-200: hsl(38 90% 78%);
+    --hub-c-amber-300: hsl(38 88% 68%);
+    --hub-c-amber-400: hsl(38 85% 58%);
+    --hub-c-amber-500: hsl(38 88% 50%);
+    --hub-c-amber-600: hsl(34 85% 42%);
+    --hub-c-amber-700: hsl(30 80% 32%);
+    --hub-c-amber-800: hsl(28 70% 22%);
+    --hub-c-amber-900: hsl(26 60% 15%);
+    --hub-c-amber-950: hsl(24 50% 9%);
+
+    /* Rose — danger / validation-error / confidence-low */
+    --hub-c-rose-50:  hsl(350 90% 96%);
+    --hub-c-rose-100: hsl(350 88% 90%);
+    --hub-c-rose-200: hsl(350 85% 80%);
+    --hub-c-rose-300: hsl(350 82% 70%);
+    --hub-c-rose-400: hsl(350 78% 60%);
+    --hub-c-rose-500: hsl(350 75% 52%);
+    --hub-c-rose-600: hsl(350 70% 42%);
+    --hub-c-rose-700: hsl(350 65% 32%);
+    --hub-c-rose-800: hsl(350 60% 22%);
+    --hub-c-rose-900: hsl(350 55% 15%);
+    --hub-c-rose-950: hsl(350 50% 9%);
+
+    /* Sky — info / audience-both */
+    --hub-c-sky-50:  hsl(210 90% 96%);
+    --hub-c-sky-100: hsl(210 88% 88%);
+    --hub-c-sky-200: hsl(210 85% 78%);
+    --hub-c-sky-300: hsl(210 82% 68%);
+    --hub-c-sky-400: hsl(210 78% 58%);
+    --hub-c-sky-500: hsl(210 75% 50%);
+    --hub-c-sky-600: hsl(210 70% 42%);
+    --hub-c-sky-700: hsl(210 65% 32%);
+    --hub-c-sky-800: hsl(210 60% 22%);
+    --hub-c-sky-900: hsl(210 55% 14%);
+    --hub-c-sky-950: hsl(210 50% 8%);
+
+    /* ─────────────────────────────────────────────────────────────────
+     * Type primitives — families, sizes, weights, line-heights,
+     * letter-spacings, optical-size axis, feature settings.
+     * ───────────────────────────────────────────────────────────────── */
+
+    /* Family aliases. Astro Fonts API emits --hub-font-body / --hub-font-mono
+     * at build time (wired in P4.B). --hub-ff-* are the canonical primitive
+     * names.
+     *
+     * Re-anchored 2026-05-24 to AgentNews aesthetic:
+     *   - body  = IBM Plex Sans (was Inter Variable)
+     *   - mono  = IBM Plex Mono  (was JetBrains Mono)
+     *   - display = Newsreader (NEW — was body family)
+     */
+    --hub-ff-body:    'IBM Plex Sans', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    --hub-ff-mono:    'IBM Plex Mono', ui-monospace, 'SF Mono', Menlo, monospace;
+    --hub-ff-display: 'Newsreader', Georgia, 'Times New Roman', serif;
+    --hub-ff-serif:   'Newsreader', Georgia, 'Times New Roman', serif;
+
+    /* Size scale — modular ~1.2 ratio, with display steps for hero headlines.
+     * Plus AgentNews clamp tokens for fluid hero/feature titles (2026-05-24). */
+    --hub-fs-3xs:         0.625rem;  /* 10px — date-label micro (AgentNews) */
+    --hub-fs-2xs:         0.6875rem; /* 11px — kbd, eyebrow micro, tag */
+    --hub-fs-xs:          0.75rem;   /* 12px — date-value, mono small */
+    --hub-fs-sm:          0.8125rem; /* 13px — section count, feature CTA */
+    --hub-fs-sm-2:        0.875rem;  /* 14px — nav, footer link */
+    --hub-fs-md:          0.90625rem;/* 14.5px — card summary (AgentNews) */
+    --hub-fs-md-2:        1rem;      /* 16px — body default */
+    --hub-fs-lg:          1.125rem;  /* 18px — lede small */
+    --hub-fs-xl:          1.375rem;  /* 22px — card h3 (AgentNews) */
+    --hub-fs-2xl:         1.75rem;   /* 28px — empty-state h2 */
+    --hub-fs-display-sm:  2.25rem;   /* 36px — section eyebrow display */
+    --hub-fs-display-md:  3rem;      /* 48px — h1 marketing */
+    --hub-fs-display-lg:  4rem;      /* 64px — hero h1 minimum */
+    --hub-fs-display-xl:  5rem;      /* 80px — hero h1 desktop wide */
+    --hub-fs-display-2xl: 6.5rem;    /* 104px — reserved oversized hero */
+    /* AgentNews fluid display clamps (new) */
+    --hub-fs-hero:        clamp(1.75rem, 5vw, 4rem);    /* 28-64px (down from 40-64; mobile overflow fix) */
+    --hub-fs-feature:     clamp(1.75rem, 3vw, 2.5rem);  /* 28-40px */
+
+    /* Weights — Inter Variable axis 100..900 */
+    --hub-fw-thin:      200;
+    --hub-fw-light:     300;
+    --hub-fw-regular:   400;
+    --hub-fw-medium:    500;
+    --hub-fw-semibold:  600;
+    --hub-fw-bold:      700;
+    --hub-fw-extrabold: 800;
+
+    /* Line-heights */
+    --hub-lh-display:  1.05;
+    --hub-lh-headline: 1.15;
+    --hub-lh-tight:    1.3;
+    --hub-lh-snug:     1.45;
+    --hub-lh-base:     1.6;
+    --hub-lh-relaxed:  1.75;
+
+    /* Letter-spacing */
+    --hub-ls-tight:  -0.02em;
+    --hub-ls-snug:   -0.01em;
+    --hub-ls-normal: 0;
+    --hub-ls-loose:  0.02em;
+    --hub-ls-wide:   0.08em;
+
+    /* Optical-size axis (Inter's `opsz`) */
+    --hub-opsz-body:    14;
+    --hub-opsz-lede:    20;
+    --hub-opsz-display: 32;
+
+    /* Font-feature-settings strings — applied globally where appropriate */
+    --hub-ff-features-body:    "'ss01' on, 'cv11' on, 'cv05' on";
+    --hub-ff-features-mono:    "'zero' on, 'liga' off";
+    --hub-ff-features-tabular: "'tnum' on, 'cv11' on";
+
+    /* ─────────────────────────────────────────────────────────────────
+     * Space primitives — 4px-base modular scale.
+     * ───────────────────────────────────────────────────────────────── */
+    --hub-sp-0:   0;
+    --hub-sp-px:  1px;
+    --hub-sp-0-5: 0.125rem;
+    --hub-sp-1:   0.25rem;
+    --hub-sp-1-5: 0.375rem;
+    --hub-sp-2:   0.5rem;
+    --hub-sp-2-5: 0.625rem;
+    --hub-sp-3:   0.75rem;
+    --hub-sp-4:   1rem;
+    --hub-sp-5:   1.25rem;
+    --hub-sp-6:   1.5rem;
+    --hub-sp-8:   2rem;
+    --hub-sp-10:  2.5rem;
+    --hub-sp-12:  3rem;
+    --hub-sp-16:  4rem;
+    --hub-sp-20:  5rem;
+    --hub-sp-24:  6rem;
+    --hub-sp-32:  8rem;
+
+    /* ─────────────────────────────────────────────────────────────────
+     * Radius primitives
+     * ───────────────────────────────────────────────────────────────── */
+    --hub-r-xs:   2px;
+    --hub-r-sm:   4px;
+    --hub-r-md:   8px;
+    --hub-r-lg:   12px;
+    --hub-r-xl:   16px;
+    --hub-r-2xl:  24px;
+    --hub-r-pill: 9999px;
+    --hub-r-full: 50%;
+
+    /* ─────────────────────────────────────────────────────────────────
+     * Shadow primitives — dark defaults; semantic tier rebinds for light.
+     * ───────────────────────────────────────────────────────────────── */
+    --hub-sh-xs: 0 1px 2px hsl(220 30% 0% / 0.4);
+    --hub-sh-sm: 0 2px 4px hsl(220 30% 0% / 0.5),
+                 0 1px 2px hsl(220 30% 0% / 0.4);
+    --hub-sh-md: 0 4px 12px hsl(220 30% 0% / 0.5),
+                 0 2px 4px hsl(220 30% 0% / 0.4);
+    --hub-sh-lg: 0 12px 32px hsl(220 30% 0% / 0.55),
+                 0 4px 12px hsl(220 30% 0% / 0.4);
+    --hub-sh-xl: 0 24px 60px hsl(220 30% 0% / 0.6),
+                 0 8px 24px hsl(220 30% 0% / 0.4);
+
+    /* Accent glow — used by Card.variant='feature' + Button.variant='primary' */
+    --hub-sh-glow-accent: 0 0 0 1px var(--hub-c-violet-500),
+                          0 0 24px hsl(265 85% 60% / 0.35);
+
+    /* Focus ring — composed: 2px transparent gap + 2px violet ring */
+    --hub-sh-focus-ring: 0 0 0 2px var(--hub-c-slate-950),
+                         0 0 0 4px var(--hub-c-violet-500);
+
+    /* ─────────────────────────────────────────────────────────────────
+     * Motion primitives
+     * ───────────────────────────────────────────────────────────────── */
+    --hub-dur-instant:       0.01ms;
+    --hub-dur-fast:          120ms;
+    --hub-dur-base:          200ms;
+    --hub-dur-slow:          400ms;
+    --hub-dur-scroll-reveal: 700ms;
+
+    --hub-ease-out:         cubic-bezier(0.22, 1, 0.36, 1);
+    --hub-ease-in-out:      cubic-bezier(0.65, 0, 0.35, 1);
+    --hub-ease-bounce-soft: cubic-bezier(0.34, 1.56, 0.64, 1);
+    --hub-ease-emphasized:  cubic-bezier(0.2, 0, 0, 1);
+
+    /* ─────────────────────────────────────────────────────────────────
+     * Z-index primitives
+     * ───────────────────────────────────────────────────────────────── */
+    --hub-z-base:    0;
+    --hub-z-sticky:  10;
+    --hub-z-fixed:   20;
+    --hub-z-overlay: 100;
+    --hub-z-popover: 150;
+    --hub-z-modal:   200;
+    --hub-z-toast:   300;
+
+    /* ─────────────────────────────────────────────────────────────────
+     * Breakpoint custom-media tokens. Declared for documentation +
+     * container-query expressions (which accept var()). Real @media
+     * queries inline the values because custom-media is Stage 2.
+     * ───────────────────────────────────────────────────────────────── */
+    /* Re-anchored 2026-05-24 to AgentNews breakpoints (investigation §3) */
+    --hub-bp-sm: 45rem;    /* 720px  — container padding shrinks */
+    --hub-bp-md: 55rem;    /* 880px  — grids collapse to 1 col   */
+    --hub-bp-lg: 57.5rem;  /* 920px  — nav hides, search shrinks */
+    --hub-bp-xl: 77.5rem;  /* 1240px — container max-width       */
+
+    /* Container — AgentNews .wrap (added 2026-05-24) */
+    --hub-container-max:         77.5rem; /* 1240px */
+    --hub-container-pad-desktop: 2rem;    /* 32px   */
+    --hub-container-pad-mobile:  1.25rem; /* 20px   */
+  }
+
+  /* Reduced motion — collapse durations to instant.
+   * Per §S.13.2.6. Defense in depth with per-component CSS + the
+   * IntersectionObserver script's early-return. */
+  @media (prefers-reduced-motion: reduce) {
+    :root {
+      --hub-dur-fast:          var(--hub-dur-instant);
+      --hub-dur-base:          var(--hub-dur-instant);
+      --hub-dur-slow:          var(--hub-dur-instant);
+      --hub-dur-scroll-reveal: var(--hub-dur-instant);
+    }
+  }
+}

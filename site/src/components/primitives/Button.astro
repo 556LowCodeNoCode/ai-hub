@@ -1,0 +1,167 @@
+---
+/**
+ * Button.astro — Accessible button or anchor with three variants and three sizes.
+ *
+ * Purpose: The single button primitive. Renders <button> by default;
+ * renders <a> when `href` is provided. PinButton.astro's restyle (P4.I)
+ * reuses this primitive's CSS contract while keeping its own script-driven
+ * data-* attributes bit-for-bit.
+ *
+ * Related: project-design.md §S.13.2.4 + §S.13.5.8.
+ * Portability: zero Starlight imports — primitives consume only design tokens.
+ * A11y: real <button> / <a> elements; aria-pressed/aria-label forwarded.
+ */
+type Variant = 'primary' | 'secondary' | 'ghost';
+type Size = 'sm' | 'md' | 'lg';
+type Tag = 'button' | 'a';
+
+interface Props {
+  variant?: Variant;
+  size?: Size;
+  as?: Tag;
+  href?: string;
+  type?: 'button' | 'submit' | 'reset';
+  target?: '_blank' | '_self';
+  rel?: string;
+  disabled?: boolean;
+  'aria-label'?: string;
+  'aria-pressed'?: boolean | 'true' | 'false';
+  id?: string;
+  name?: string;
+  value?: string;
+}
+
+const {
+  variant = 'primary',
+  size = 'md',
+  as,
+  href,
+  type,
+  target,
+  rel,
+  disabled,
+  id,
+  name,
+  value,
+  'aria-label': ariaLabel,
+  'aria-pressed': ariaPressed,
+} = Astro.props;
+
+const Tag: Tag = (as ?? (href ? 'a' : 'button')) as Tag;
+const isButton = Tag === 'button';
+
+// Per global no-fallback rule — anchors require href.
+if (Tag === 'a' && !href) {
+  throw new Error('Button as="a" requires an href prop.');
+}
+
+const buttonAttrs = isButton
+  ? { type: type ?? 'button', disabled }
+  : {};
+const anchorAttrs = !isButton
+  ? { href, target, rel }
+  : {};
+---
+<Tag
+  class="hub-button"
+  data-variant={variant}
+  data-size={size}
+  id={id}
+  name={name}
+  value={value}
+  aria-label={ariaLabel}
+  aria-pressed={ariaPressed !== undefined ? (String(ariaPressed) as 'true' | 'false') : undefined}
+  {...buttonAttrs}
+  {...anchorAttrs}
+>
+  <slot />
+</Tag>
+
+<style>
+  @layer hub.primitives {
+    .hub-button {
+      --hub-button-bg-primary:       var(--hub-color-accent-strong);
+      --hub-button-bg-primary-hover: var(--hub-color-accent-hover);
+      --hub-button-fg-primary:       var(--hub-color-fg-on-accent);
+      --hub-button-bg-secondary:     transparent;
+      --hub-button-fg-secondary:     var(--hub-color-fg-primary);
+      --hub-button-border-secondary: var(--hub-color-border-default);
+      --hub-button-bg-ghost:         transparent;
+      --hub-button-fg-ghost:         var(--hub-color-fg-secondary);
+      --hub-button-fg-ghost-hover:   var(--hub-color-fg-primary);
+      --hub-button-radius:           var(--hub-r-md);
+
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: var(--hub-sp-2);
+      border: 1px solid transparent;
+      border-radius: var(--hub-button-radius);
+      font-family: var(--hub-type-body);
+      font-weight: var(--hub-fw-semibold);
+      letter-spacing: var(--hub-ls-normal);
+      line-height: 1;
+      text-decoration: none;
+      cursor: pointer;
+      user-select: none;
+      transition:
+        background-color var(--hub-dur-fast) var(--hub-ease-out),
+        color            var(--hub-dur-fast) var(--hub-ease-out),
+        border-color     var(--hub-dur-fast) var(--hub-ease-out),
+        box-shadow       var(--hub-dur-fast) var(--hub-ease-out),
+        transform        var(--hub-dur-fast) var(--hub-ease-out);
+    }
+
+    /* Sizes */
+    .hub-button[data-size='sm'] { padding: var(--hub-sp-1-5) var(--hub-sp-3); font-size: var(--hub-fs-sm); }
+    .hub-button[data-size='md'] { padding: var(--hub-sp-2)   var(--hub-sp-4); font-size: var(--hub-fs-md); }
+    .hub-button[data-size='lg'] { padding: var(--hub-sp-3)   var(--hub-sp-6); font-size: var(--hub-fs-lg); }
+
+    /* Variants */
+    .hub-button[data-variant='primary'] {
+      background: var(--hub-button-bg-primary);
+      color: var(--hub-button-fg-primary);
+      border-color: var(--hub-button-bg-primary);
+    }
+    .hub-button[data-variant='primary']:hover:not(:disabled) {
+      background: var(--hub-button-bg-primary-hover);
+      border-color: var(--hub-button-bg-primary-hover);
+      transform: translateY(-1px);
+    }
+
+    .hub-button[data-variant='secondary'] {
+      background: var(--hub-button-bg-secondary);
+      color: var(--hub-button-fg-secondary);
+      border-color: var(--hub-button-border-secondary);
+    }
+    .hub-button[data-variant='secondary']:hover:not(:disabled) {
+      background: var(--hub-color-bg-surface-hover);
+      border-color: var(--hub-color-border-strong);
+    }
+
+    .hub-button[data-variant='ghost'] {
+      background: var(--hub-button-bg-ghost);
+      color: var(--hub-button-fg-ghost);
+      border-color: transparent;
+    }
+    .hub-button[data-variant='ghost']:hover:not(:disabled) {
+      background: var(--hub-color-bg-surface-hover);
+      color: var(--hub-button-fg-ghost-hover);
+    }
+
+    /* Focus visibility */
+    .hub-button:focus-visible {
+      outline: none;
+      box-shadow: var(--hub-sh-focus-ring);
+    }
+
+    /* Disabled */
+    .hub-button:disabled,
+    .hub-button[disabled],
+    .hub-button[aria-disabled='true'] {
+      opacity: 0.55;
+      cursor: not-allowed;
+      transform: none;
+    }
+  }
+</style>

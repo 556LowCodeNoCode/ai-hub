@@ -1,0 +1,201 @@
+---
+// AudienceFilter.astro — Single-select segmented audience filter.
+//
+// 2026-05-25 redesign (UAT feedback #9, #17):
+//   - Three checkboxes → three radios (single-select segmented control)
+//   - "Both" dropped as a visible option (it's an audience tag, not a
+//     filter selector — the user wanted to know whether a tip applies to
+//     them, not pick a third bucket).
+//   - Active state is now an obvious dark-inverted pill — no more "did
+//     anything happen?" guessing.
+//
+// Filter semantics:
+//   "All"        → show every item
+//   "Beginner"   → show items tagged beginner OR both
+//   "Advanced"   → show items tagged advanced OR both
+//
+// State is persisted in localStorage.aihub.audience as one of
+// 'all' | 'beginner' | 'advanced'. The legacy array-of-strings format
+// from the previous checkbox UI is migrated automatically on read.
+
+interface Props {
+  scope?: string;
+}
+
+const { scope = '[data-audience]' } = Astro.props;
+---
+
+<form class="audience-filter not-content" data-scope={scope} aria-label="Audience filter">
+  <span class="audience-filter__label">Show</span>
+  <div class="audience-filter__group" role="radiogroup" aria-label="Audience">
+    <label class="audience-filter__option">
+      <input type="radio" name="audience" value="all" checked />
+      <span class="audience-filter__chip">Everything</span>
+    </label>
+    <label class="audience-filter__option">
+      <input type="radio" name="audience" value="beginner" />
+      <span class="audience-filter__chip">Beginners</span>
+    </label>
+    <label class="audience-filter__option">
+      <input type="radio" name="audience" value="advanced" />
+      <span class="audience-filter__chip">Experienced</span>
+    </label>
+  </div>
+</form>
+
+<style>
+  @layer hub.components {
+    /* 2026-05-28 UX rethink: both filters now share one chip vocabulary.
+       Audience drops its inner segmented-pill container and uses the same
+       bordered-chip rest state + accent-teal active state as the topic
+       filter, so the two filters read as a pair on /tips and /skills. */
+    .audience-filter {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: var(--hub-sp-3);
+      margin-block: var(--hub-sp-4);
+      padding: var(--hub-sp-2) var(--hub-sp-3);
+      background: var(--hub-color-bg-surface);
+      border: 1px solid var(--hub-color-border-subtle);
+      border-radius: var(--hub-r-md);
+    }
+    .audience-filter__label {
+      font-family: var(--hub-type-mono);
+      font-size: var(--hub-fs-xs);
+      font-weight: var(--hub-fw-medium);
+      letter-spacing: var(--hub-ls-wide);
+      text-transform: uppercase;
+      color: var(--hub-color-fg-muted);
+    }
+    .audience-filter__group {
+      display: inline-flex;
+      flex-wrap: wrap;
+      gap: var(--hub-sp-1);
+    }
+    .audience-filter__option {
+      display: inline-flex;
+      cursor: pointer;
+      position: relative;
+    }
+    /* Visually hide the real input but keep it focusable for keyboard + AT. */
+    .audience-filter__option input[type='radio'] {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      margin: 0;
+      opacity: 0;
+      cursor: pointer;
+    }
+    .audience-filter__chip {
+      display: inline-flex;
+      align-items: center;
+      padding: 0.35rem 0.8rem;
+      font-family: var(--hub-type-body);
+      font-size: var(--hub-fs-sm);
+      font-weight: var(--hub-fw-medium);
+      line-height: 1.3;
+      color: var(--hub-color-fg-secondary);
+      background: var(--hub-color-bg-page);
+      border: 1px solid var(--hub-color-border-subtle);
+      border-radius: var(--hub-r-pill);
+      transition:
+        background-color var(--hub-dur-fast) var(--hub-ease-out),
+        color            var(--hub-dur-fast) var(--hub-ease-out),
+        border-color     var(--hub-dur-fast) var(--hub-ease-out);
+      user-select: none;
+    }
+    .audience-filter__option:hover .audience-filter__chip {
+      color: var(--hub-color-fg-primary);
+      background: var(--hub-color-bg-surface-hover);
+    }
+    /* Active state — accent-teal fill matches the topic-filter active state
+       so both filters read as one control vocabulary. */
+    .audience-filter__option input[type='radio']:checked + .audience-filter__chip {
+      color: var(--hub-color-fg-on-accent, #ffffff);
+      background: var(--hub-accent, #007a8a);
+      border-color: var(--hub-accent, #007a8a);
+    }
+    .audience-filter__option input[type='radio']:focus-visible + .audience-filter__chip {
+      outline: none;
+      box-shadow: var(--hub-sh-focus-ring);
+    }
+  }
+</style>
+
+<script is:inline>
+  (function () {
+    // 2026-05-26: filter no longer persists across pages. The filter is a
+    // transient UI choice for the current view (like a search box) — every
+    // visit to /skills or /tips starts fresh at "Everything", regardless of
+    // what was selected on a previous visit. Per operator: "everything to be
+    // default on skills and tips."
+    //
+    // Within-visit filter changes still work — they just don't survive a
+    // page navigation or refresh. Legacy localStorage entries from the old
+    // persisted model are cleared on first run so they don't leak back if
+    // the script is ever re-pointed at storage.
+    const KEY_LEGACY = 'aihub.audience';
+    try { localStorage.removeItem(KEY_LEGACY); } catch (_) { /* ignore */ }
+
+    function readSelection() {
+      return 'all';
+    }
+
+    function writeSelection(_value) {
+      // no-op — filter state is per-visit, not persisted.
+    }
+
+    function applyAll(value) {
+      document.querySelectorAll('.audience-filter').forEach(function (form) {
+        const scope = form.getAttribute('data-scope') || '[data-audience]';
+        document.querySelectorAll(scope).forEach(function (el) {
+          const a = el.getAttribute('data-audience') || 'both';
+          let visible;
+          if (value === 'all') {
+            visible = true;
+          } else if (value === 'beginner') {
+            visible = a === 'beginner' || a === 'both';
+          } else if (value === 'advanced') {
+            visible = a === 'advanced' || a === 'both';
+          } else {
+            visible = true;
+          }
+          el.classList.toggle('audience-hidden', !visible);
+        });
+      });
+      // Notify any section-emptiness coordinator that filters changed.
+      document.dispatchEvent(new CustomEvent('hub:filters-changed'));
+    }
+
+    function syncRadios(value) {
+      document
+        .querySelectorAll('.audience-filter input[type="radio"]')
+        .forEach(function (radio) {
+          radio.checked = radio.value === value;
+        });
+    }
+
+    function init() {
+      const current = readSelection();
+      syncRadios(current);
+      applyAll(current);
+      document
+        .querySelectorAll('.audience-filter input[type="radio"]')
+        .forEach(function (radio) {
+          radio.addEventListener('change', function () {
+            if (!radio.checked) return;
+            writeSelection(radio.value);
+            applyAll(radio.value);
+          });
+        });
+    }
+
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', init);
+    } else {
+      init();
+    }
+  })();
+</script>

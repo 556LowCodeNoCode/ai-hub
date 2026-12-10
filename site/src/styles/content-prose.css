@@ -1,0 +1,313 @@
+/* site/src/styles/content-prose.css
+ *
+ * P4.J — Content-detail prose theme override for Starlight's MDX-rendered
+ * pages (e.g. /news/[slug]/). The chrome (sidebar, top bar, TOC, search modal)
+ * is restyled separately in content-chrome.css; this file only retargets
+ * Starlight's `.sl-markdown-content` prose selectors with new tokens.
+ *
+ * Related: docs/design/project-design.md §S.13.11.1.
+ * Backs: AC16 (body font, link color, code background), AC19 (asides),
+ *        AC21 (contrast — tokens already verified).
+ *
+ * Layer: @layer hub.components — wins over Starlight's components but loses
+ * to hub.utilities so future overrides remain composable.
+ */
+
+@layer hub.components {
+  /* ─── Headings ─────────────────────────────────────────────────────── */
+
+  /* `!important` on font-size + font-family because Starlight ships its
+   * own `.sl-markdown-content h3:not(:where(.not-content *))` rule
+   * UNLAYERED — and unlayered rules beat anything in @layer regardless
+   * of declared layer order (CSS cascade spec). Locally Vite's dev CSS
+   * load order let our rule appear last and win; the production CSS
+   * bundle reverses the order and Starlight wins. The !important on
+   * specific values keeps our typography while leaving Starlight's
+   * other rule properties intact. */
+  .sl-markdown-content h1,
+  .sl-markdown-content h2,
+  .sl-markdown-content h3,
+  .sl-markdown-content h4,
+  .sl-markdown-content h5,
+  .sl-markdown-content h6 {
+    font-family: var(--hub-type-display) !important;
+    color: var(--hub-color-fg-primary);
+    letter-spacing: var(--hub-ls-tight);
+    line-height: var(--hub-lh-headline);
+    font-variation-settings: 'opsz' var(--hub-opsz-display);
+    text-wrap: balance;
+  }
+
+  .sl-markdown-content h1 {
+    font-size: var(--hub-fs-display-md) !important;
+    font-weight: var(--hub-fw-bold);
+    line-height: var(--hub-lh-display);
+    margin-block: var(--hub-sp-8) var(--hub-sp-4);
+  }
+  .sl-markdown-content h2 {
+    font-size: var(--hub-fs-2xl) !important;
+    font-weight: var(--hub-fw-bold);
+    margin-block: var(--hub-sp-8) var(--hub-sp-3);
+  }
+  .sl-markdown-content h3 {
+    font-size: var(--hub-fs-xl) !important;
+    font-weight: var(--hub-fw-semibold);
+    margin-block: var(--hub-sp-6) var(--hub-sp-2);
+  }
+  .sl-markdown-content h4 {
+    font-size: var(--hub-fs-lg) !important;
+    font-weight: var(--hub-fw-semibold);
+    margin-block: var(--hub-sp-5) var(--hub-sp-2);
+  }
+  .sl-markdown-content h5,
+  .sl-markdown-content h6 {
+    font-size: var(--hub-fs-md) !important;
+    font-weight: var(--hub-fw-semibold);
+    margin-block: var(--hub-sp-4) var(--hub-sp-2);
+  }
+
+  /* ─── Body copy ─────────────────────────────────────────────────────── */
+
+  .sl-markdown-content p {
+    font-family: var(--hub-type-body);
+    font-size: var(--hub-fs-md);
+    line-height: var(--hub-lh-relaxed);
+    color: var(--hub-color-fg-primary);
+    margin-block: var(--hub-sp-3);
+  }
+
+  .sl-markdown-content ul,
+  .sl-markdown-content ol {
+    font-family: var(--hub-type-body);
+    color: var(--hub-color-fg-primary);
+    margin-block: var(--hub-sp-3);
+    padding-left: var(--hub-sp-6);
+  }
+  .sl-markdown-content li {
+    line-height: var(--hub-lh-base);
+    margin-block: var(--hub-sp-1);
+  }
+  .sl-markdown-content li > p {
+    margin-block: var(--hub-sp-1);
+  }
+
+  /* ─── Links ─────────────────────────────────────────────────────────── */
+
+  .sl-markdown-content a {
+    color: var(--hub-color-link);
+    text-decoration: underline;
+    text-underline-offset: 0.18em;
+    text-decoration-thickness: 1px;
+    transition: color var(--hub-dur-fast) var(--hub-ease-out);
+  }
+  .sl-markdown-content a:hover {
+    color: var(--hub-color-link-hover);
+    text-decoration-thickness: 2px;
+  }
+  .sl-markdown-content a:visited {
+    color: var(--hub-color-link-visited);
+  }
+  .sl-markdown-content a:focus-visible {
+    outline: none;
+    box-shadow: var(--hub-sh-focus-ring);
+    border-radius: var(--hub-r-xs);
+  }
+
+  /* ─── Blockquotes ───────────────────────────────────────────────────── */
+
+  .sl-markdown-content blockquote {
+    margin-block: var(--hub-sp-5);
+    padding: var(--hub-sp-3) var(--hub-sp-5);
+    border-left: 3px solid var(--hub-color-accent);
+    background: var(--hub-color-bg-surface);
+    color: var(--hub-color-fg-secondary);
+    border-radius: 0 var(--hub-r-md) var(--hub-r-md) 0;
+    font-style: italic;
+  }
+  .sl-markdown-content blockquote p {
+    margin-block: var(--hub-sp-2);
+    color: inherit;
+  }
+
+  /* ─── Code (inline) ─────────────────────────────────────────────────── */
+
+  .sl-markdown-content code {
+    font-family: var(--hub-type-mono);
+    font-size: 0.9em;
+    background: var(--hub-color-bg-surface);
+    color: var(--hub-color-accent-fg);
+    padding: var(--hub-sp-0-5) var(--hub-sp-1);
+    border-radius: var(--hub-r-sm);
+    border: 1px solid var(--hub-color-border-subtle);
+  }
+
+  /* ─── Code (block) ──────────────────────────────────────────────────── */
+
+  .sl-markdown-content pre {
+    background: var(--hub-color-bg-elevated);
+    border: 1px solid var(--hub-color-border-default);
+    border-radius: var(--hub-r-md);
+    padding: var(--hub-sp-4);
+    margin-block: var(--hub-sp-4);
+    overflow-x: auto;
+    font-family: var(--hub-type-mono);
+    font-size: var(--hub-fs-sm);
+    line-height: var(--hub-lh-base);
+  }
+  .sl-markdown-content pre code {
+    background: transparent;
+    color: var(--hub-color-fg-primary);
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    font-size: inherit;
+  }
+
+  /* Override Shiki's inline `background-color` and `color` on fenced code
+     blocks. Dark teal background + white text — on-brand with the rest of
+     the site (accent is teal #0a8a7d), reads as a "terminal" panel without
+     looking like a generic black box. Uses --hub-c-teal-900 from the
+     project's teal scale. */
+  .sl-markdown-content pre.astro-code {
+    background: var(--hub-c-teal-900, #052329) !important;
+    color: #f0f4f8 !important;
+    border: 1px solid var(--hub-c-teal-800, #0a3a42);
+  }
+  .sl-markdown-content pre.astro-code code {
+    background: transparent !important;
+    color: inherit !important;
+  }
+  /* Force syntax-token colors to the dark-theme palette regardless of the
+     site's light/dark mode — the block surface is dark navy in both modes,
+     so dark-theme tokens always read correctly. */
+  .sl-markdown-content pre.astro-code .line span {
+    color: var(--shiki-dark, #f0f4f8) !important;
+    background-color: transparent !important;
+  }
+
+  /* ─── Tables ────────────────────────────────────────────────────────── */
+
+  .sl-markdown-content table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-block: var(--hub-sp-5);
+    font-family: var(--hub-type-body);
+    font-size: var(--hub-fs-sm);
+    background: var(--hub-color-bg-surface);
+    border: 1px solid var(--hub-color-border-default);
+    border-radius: var(--hub-r-md);
+    overflow: hidden;
+  }
+  .sl-markdown-content th,
+  .sl-markdown-content td {
+    padding: var(--hub-sp-2) var(--hub-sp-3);
+    border-bottom: 1px solid var(--hub-color-border-subtle);
+    text-align: left;
+    color: var(--hub-color-fg-primary);
+  }
+  .sl-markdown-content thead th {
+    background: var(--hub-color-bg-page);
+    font-weight: var(--hub-fw-semibold);
+    color: var(--hub-color-fg-secondary);
+    border-bottom-color: var(--hub-color-border-default);
+  }
+  .sl-markdown-content tbody tr:last-child td {
+    border-bottom: 0;
+  }
+  .sl-markdown-content tbody tr:hover {
+    background: var(--hub-color-bg-surface-hover);
+  }
+
+  /* ─── Horizontal rule ───────────────────────────────────────────────── */
+
+  .sl-markdown-content hr {
+    margin-block: var(--hub-sp-8);
+    border: 0;
+    border-top: 1px solid var(--hub-color-border-subtle);
+  }
+
+  /* ─── kbd ───────────────────────────────────────────────────────────── */
+
+  .sl-markdown-content kbd {
+    display: inline-flex;
+    align-items: center;
+    padding: var(--hub-sp-0-5) var(--hub-sp-1-5);
+    font-family: var(--hub-type-mono);
+    font-size: var(--hub-fs-2xs);
+    background: var(--hub-color-bg-page);
+    color: var(--hub-color-fg-secondary);
+    border: 1px solid var(--hub-color-border-default);
+    border-bottom-width: 2px;
+    border-radius: var(--hub-r-sm);
+    line-height: 1.2;
+  }
+
+  /* ─── details / summary ─────────────────────────────────────────────── */
+
+  .sl-markdown-content details {
+    margin-block: var(--hub-sp-4);
+    padding: var(--hub-sp-3) var(--hub-sp-4);
+    background: var(--hub-color-bg-surface);
+    border: 1px solid var(--hub-color-border-subtle);
+    border-radius: var(--hub-r-md);
+  }
+  .sl-markdown-content details > summary {
+    cursor: pointer;
+    font-weight: var(--hub-fw-semibold);
+    color: var(--hub-color-fg-primary);
+    list-style: none;
+  }
+  .sl-markdown-content details > summary::-webkit-details-marker {
+    display: none;
+  }
+  .sl-markdown-content details > summary::before {
+    content: '▸';
+    display: inline-block;
+    margin-right: var(--hub-sp-2);
+    transition: transform var(--hub-dur-fast) var(--hub-ease-out);
+    color: var(--hub-color-accent);
+  }
+  .sl-markdown-content details[open] > summary::before {
+    transform: rotate(90deg);
+  }
+
+  /* ─── Starlight asides (callouts) — AC19 ────────────────────────────── */
+
+  .starlight-aside {
+    margin-block: var(--hub-sp-5);
+    padding: var(--hub-sp-3) var(--hub-sp-4);
+    border-radius: var(--hub-r-md);
+    border-left: 3px solid currentColor;
+    font-family: var(--hub-type-body);
+    font-size: var(--hub-fs-md);
+    line-height: var(--hub-lh-relaxed);
+  }
+  .starlight-aside .starlight-aside__title {
+    font-family: var(--hub-type-mono);
+    font-size: var(--hub-fs-xs);
+    font-weight: var(--hub-fw-semibold);
+    letter-spacing: var(--hub-ls-wide);
+    text-transform: uppercase;
+    margin-bottom: var(--hub-sp-1);
+  }
+  .starlight-aside p,
+  .starlight-aside li {
+    color: inherit;
+  }
+  .starlight-aside--note {
+    background: var(--hub-color-status-info-bg);
+    color: var(--hub-color-status-info-fg);
+  }
+  .starlight-aside--tip {
+    background: var(--hub-color-status-success-bg);
+    color: var(--hub-color-status-success-fg);
+  }
+  .starlight-aside--caution {
+    background: var(--hub-color-status-warning-bg);
+    color: var(--hub-color-status-warning-fg);
+  }
+  .starlight-aside--danger {
+    background: var(--hub-color-status-danger-bg);
+    color: var(--hub-color-status-danger-fg);
+  }
+}

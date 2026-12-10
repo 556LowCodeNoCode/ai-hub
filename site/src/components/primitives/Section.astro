@@ -1,0 +1,52 @@
+---
+/**
+ * Section.astro — Full-bleed vertical-rhythm region.
+ *
+ * Purpose: Establishes vertical padding rhythm with optional tinted background.
+ * Sets `container-type: inline-size` so primitives nested inside can adapt
+ * to the section's width via @container queries.
+ *
+ * Related: project-design.md §S.13.4.1 + §S.13.5.2 + §S.13.4.3.
+ * Portability: zero Starlight imports — primitives consume only design tokens.
+ */
+type Tag = 'section' | 'div' | 'article' | 'aside' | 'header' | 'footer';
+
+interface Props {
+  spacing?: 'snug' | 'default' | 'spacious' | 'epic';
+  tone?: 'default' | 'subtle' | 'inverse';
+  as?: Tag;
+  surfaceId?: string;
+}
+
+const { spacing = 'default', tone = 'default', as = 'section', surfaceId } = Astro.props;
+const Tag = as;
+---
+<Tag
+  class="hub-section"
+  data-spacing={spacing}
+  data-tone={tone}
+  {...(surfaceId ? { 'data-surface': surfaceId } : {})}
+>
+  <slot />
+</Tag>
+
+<style>
+  @layer hub.primitives {
+    .hub-section {
+      container-type: inline-size;
+      container-name: hub-section;
+      width: 100%;
+    }
+    /* Per UAT 2026-05-19 — epic/spacious tokens halved so list pages
+     * (glossary / skills / tips) compress without losing the editorial-air
+     * feel on the home hero. */
+    .hub-section[data-spacing='snug']     { padding-block: var(--hub-sp-4); }
+    .hub-section[data-spacing='default']  { padding-block: var(--hub-sp-6); }
+    .hub-section[data-spacing='spacious'] { padding-block: var(--hub-sp-10); }
+    .hub-section[data-spacing='epic']     { padding-block: var(--hub-sp-12); }
+
+    .hub-section[data-tone='default']  { background: var(--hub-color-bg-canvas); color: var(--hub-color-fg-primary); }
+    .hub-section[data-tone='subtle']   { background: var(--hub-color-bg-page); color: var(--hub-color-fg-primary); }
+    .hub-section[data-tone='inverse']  { background: var(--hub-color-bg-elevated); color: var(--hub-color-fg-primary); }
+  }
+</style>

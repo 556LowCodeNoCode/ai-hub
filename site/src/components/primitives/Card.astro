@@ -1,0 +1,138 @@
+---
+/**
+ * Card.astro — Generic card primitive with four variants.
+ *
+ * Purpose: Consumed by SkillCard, my-pins panels, glossary terms.
+ *
+ * Variants:
+ *   feature — lead card; accent outline, larger shadow, accent glow on hover.
+ *   content — standard card; bg-surface, subtle border, sm shadow.
+ *   link    — clickable card; renders as <a> when `href` is provided.
+ *   stat    — numeric callout; subtle bg, large numeric content.
+ *
+ * Related: project-design.md §S.13.2.4 + §S.13.5.7.
+ * Portability: zero Starlight imports — primitives consume only design tokens.
+ */
+type Variant = 'feature' | 'content' | 'link' | 'stat';
+type Tag = 'article' | 'div' | 'a' | 'li';
+
+interface Props {
+  variant?: Variant;
+  as?: Tag;
+  href?: string;
+  target?: '_blank' | '_self';
+  rel?: string;
+}
+
+const { variant = 'content', as, href, target, rel } = Astro.props;
+
+// If href provided and `as` not explicitly set, render as <a>.
+const Tag: Tag = (as ?? (href ? 'a' : 'article')) as Tag;
+
+const hasHeader = Astro.slots.has('header');
+const hasFooter = Astro.slots.has('footer');
+const hasMedia  = Astro.slots.has('media');
+---
+<Tag
+  class="hub-card"
+  data-variant={variant}
+  {...(href ? { href, target, rel } : {})}
+>
+  {hasMedia && <div class="hub-card__media"><slot name="media" /></div>}
+  {hasHeader && <header class="hub-card__header"><slot name="header" /></header>}
+  <div class="hub-card__body"><slot /></div>
+  {hasFooter && <footer class="hub-card__footer"><slot name="footer" /></footer>}
+</Tag>
+
+<style>
+  @layer hub.primitives {
+    .hub-card {
+      --hub-card-bg:              var(--hub-color-bg-surface);
+      --hub-card-bg-hover:        var(--hub-color-bg-surface-hover);
+      --hub-card-fg:              var(--hub-color-fg-primary);
+      --hub-card-border:          var(--hub-color-border-subtle);
+      --hub-card-border-hover:    var(--hub-color-border-default);
+      --hub-card-radius:          var(--hub-r-lg);
+      --hub-card-padding:         var(--hub-sp-6);
+      --hub-card-shadow:          var(--hub-sh-sm);
+      --hub-card-shadow-hover:    var(--hub-sh-md);
+      --hub-card-feature-outline: var(--hub-color-accent);
+      --hub-card-feature-shadow:  var(--hub-sh-lg);
+
+      container-type: inline-size;
+      container-name: hub-card;
+
+      display: flex;
+      flex-direction: column;
+      gap: var(--hub-sp-3);
+      background: var(--hub-card-bg);
+      color: var(--hub-card-fg);
+      border: 1px solid var(--hub-card-border);
+      border-radius: var(--hub-card-radius);
+      padding: var(--hub-card-padding);
+      box-shadow: var(--hub-card-shadow);
+      text-decoration: none;
+      transition:
+        background-color var(--hub-dur-base) var(--hub-ease-out),
+        border-color     var(--hub-dur-base) var(--hub-ease-out),
+        box-shadow       var(--hub-dur-base) var(--hub-ease-out),
+        transform        var(--hub-dur-base) var(--hub-ease-out);
+    }
+
+    /* Variant — feature: lead card */
+    .hub-card[data-variant='feature'] {
+      border-color: var(--hub-card-feature-outline);
+      box-shadow: var(--hub-card-feature-shadow);
+    }
+
+    /* Variant — stat: subtle numeric callout */
+    .hub-card[data-variant='stat'] {
+      background: var(--hub-color-bg-page);
+      padding: var(--hub-sp-4);
+    }
+
+    /* Variant — link: interactive card */
+    .hub-card[data-variant='link'],
+    a.hub-card {
+      cursor: pointer;
+    }
+    .hub-card[data-variant='link']:hover,
+    a.hub-card:hover,
+    .hub-card[data-variant='feature']:hover {
+      background: var(--hub-card-bg-hover);
+      border-color: var(--hub-card-border-hover);
+      box-shadow: var(--hub-card-shadow-hover);
+      transform: translateY(-2px);
+    }
+    .hub-card[data-variant='feature']:hover {
+      box-shadow: var(--hub-card-feature-shadow), var(--hub-color-accent-glow);
+    }
+
+    /* Focus visibility — single source of truth */
+    .hub-card[data-variant='link']:focus-visible,
+    a.hub-card:focus-visible {
+      outline: none;
+      box-shadow: var(--hub-sh-focus-ring);
+    }
+
+    .hub-card__header {
+      display: contents;
+    }
+    .hub-card__body {
+      display: flex;
+      flex-direction: column;
+      gap: var(--hub-sp-2);
+      min-width: 0;
+    }
+    .hub-card__footer {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--hub-sp-2);
+      margin-top: auto;
+    }
+    .hub-card__media {
+      overflow: hidden;
+      border-radius: var(--hub-r-md);
+    }
+  }
+</style>

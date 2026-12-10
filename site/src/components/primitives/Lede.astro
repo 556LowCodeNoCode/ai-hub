@@ -1,0 +1,42 @@
+---
+/**
+ * Lede.astro — Oversized intro paragraph that sits below a hero h1.
+ *
+ * Purpose: First-paragraph display treatment — light weight, expressive
+ * size, tightened line-height. Sets reading tone for the surface.
+ *
+ * Related: project-design.md §S.13.5.13.
+ * Portability: zero Starlight imports — primitives consume only design tokens.
+ */
+type Tag = 'p' | 'div';
+type Size = 'sm' | 'lg';
+
+interface Props {
+  as?: Tag;
+  size?: Size;
+}
+
+const { as = 'p', size = 'sm' } = Astro.props;
+const Tag = as;
+---
+<Tag class="hub-lede" data-size={size}>
+  <slot />
+</Tag>
+
+<style>
+  @layer hub.primitives {
+    .hub-lede {
+      margin: 0;
+      max-width: 56ch;
+      color: var(--hub-color-fg-secondary);
+      font-family: var(--hub-type-body);
+      font-weight: var(--hub-fw-regular);
+      line-height: var(--hub-lh-tight);
+    }
+    .hub-lede[data-size='sm'] { font-size: var(--hub-fs-lg); }
+    .hub-lede[data-size='lg'] {
+      font-size: var(--hub-fs-xl);
+      font-variation-settings: 'opsz' var(--hub-opsz-lede);
+    }
+  }
+</style>

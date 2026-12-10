@@ -1,0 +1,113 @@
+---
+/**
+ * Chip.astro — Tag chip with optional selected + interactive modes.
+ *
+ * Purpose: Replaces legacy .topic-chip. Three render modes:
+ *   - inert label   → <span>
+ *   - linked tag    → <a href>
+ *   - selectable    → <button aria-pressed>
+ *
+ * Related: project-design.md §S.13.2.4 + §S.13.5.10.
+ * Portability: zero Starlight imports — primitives consume only design tokens.
+ */
+type Tag = 'span' | 'a' | 'button';
+
+interface Props {
+  selected?: boolean;
+  interactive?: boolean;
+  href?: string;
+  as?: Tag;
+  type?: 'button' | 'submit' | 'reset';
+  'aria-label'?: string;
+}
+
+const {
+  selected = false,
+  interactive = false,
+  href,
+  as,
+  type,
+  'aria-label': ariaLabel,
+} = Astro.props;
+
+// Auto-resolve the element type when `as` is not provided.
+let resolved: Tag;
+if (as) {
+  resolved = as;
+} else if (interactive) {
+  resolved = 'button';
+} else if (href) {
+  resolved = 'a';
+} else {
+  resolved = 'span';
+}
+const Tag: Tag = resolved;
+
+const isButton = Tag === 'button';
+const isAnchor = Tag === 'a';
+---
+<Tag
+  class="hub-chip"
+  data-selected={String(selected)}
+  aria-label={ariaLabel}
+  {...(isButton ? { type: type ?? 'button', 'aria-pressed': (selected ? 'true' : 'false') as 'true' | 'false' } : {})}
+  {...(isAnchor && href ? { href } : {})}
+>
+  <slot />
+</Tag>
+
+<style>
+  @layer hub.primitives {
+    .hub-chip {
+      --hub-chip-bg:              var(--hub-color-bg-surface);
+      --hub-chip-bg-hover:        var(--hub-color-bg-surface-hover);
+      --hub-chip-bg-selected:     var(--hub-color-accent-bg);
+      --hub-chip-fg:              var(--hub-color-fg-secondary);
+      --hub-chip-fg-selected:     var(--hub-color-accent-fg);
+      --hub-chip-border:          var(--hub-color-border-subtle);
+      --hub-chip-border-selected: var(--hub-color-accent);
+      --hub-chip-radius:          var(--hub-r-pill);
+
+      display: inline-flex;
+      align-items: center;
+      gap: var(--hub-sp-1);
+      padding: var(--hub-sp-1) var(--hub-sp-3);
+      font-family: var(--hub-type-body);
+      font-size: var(--hub-fs-xs);
+      font-weight: var(--hub-fw-medium);
+      line-height: 1.3;
+      background: var(--hub-chip-bg);
+      color: var(--hub-chip-fg);
+      border: 1px solid var(--hub-chip-border);
+      border-radius: var(--hub-chip-radius);
+      text-decoration: none;
+      cursor: default;
+      transition:
+        background-color var(--hub-dur-fast) var(--hub-ease-out),
+        color            var(--hub-dur-fast) var(--hub-ease-out),
+        border-color     var(--hub-dur-fast) var(--hub-ease-out);
+    }
+    a.hub-chip,
+    button.hub-chip {
+      cursor: pointer;
+    }
+    a.hub-chip:hover,
+    button.hub-chip:hover {
+      background: var(--hub-chip-bg-hover);
+      color: var(--hub-color-fg-primary);
+    }
+    .hub-chip[data-selected='true'] {
+      background: var(--hub-chip-bg-selected);
+      color: var(--hub-chip-fg-selected);
+      border-color: var(--hub-chip-border-selected);
+    }
+    .hub-chip:focus-visible {
+      outline: none;
+      box-shadow: var(--hub-sh-focus-ring);
+    }
+    /* Strip default button background — we manage our own */
+    button.hub-chip {
+      font-family: inherit;
+    }
+  }
+</style>

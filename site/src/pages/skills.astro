@@ -1,0 +1,270 @@
+---
+/**
+ * /skills — single-column reading flow, structural twin of /tips.
+ *
+ * Every row links through to /skills/{id}/ via the same
+ * `listing-row--linked` + `listing-row__title-link` pattern tips uses.
+ * Skills are grouped by origin; internal-origin rows carry a gold left border.
+ */
+import { getCollection } from 'astro:content';
+import MarketingShell from '../components/MarketingShell.astro';
+import AudienceFilter from '../components/AudienceFilter.astro';
+import TopicFilter from '../components/TopicFilter.astro';
+import PinButton from '../components/PinButton.astro';
+import { linkGlossaryTerms } from '../lib/glossary-link-string';
+import '../styles/listing-rows.css';
+
+const items = await getCollection('skills');
+
+const allCategories = Array.from(
+  new Set(items.map((s) => s.data.category)),
+).sort();
+const sorted = items.sort((a, b) => {
+  const byDate = b.data.authored.localeCompare(a.data.authored);
+  return byDate !== 0 ? byDate : a.data.title.localeCompare(b.data.title);
+});
+
+// 2026-09-15 — cards show the added-date as DD/MM/YY, matching /tips/. Built
+// from the ISO parts directly: `new Date('YYYY-MM-DD')` parses as UTC midnight
+// and can render as the previous day for viewers behind UTC.
+function formatAdded(iso: string): string {
+  const [y, m, d] = iso.split('-');
+  if (!y || !m || !d) return iso;
+  return `${d}/${m}/${y.slice(2)}`;
+}
+const MONTHS = [
+  'January', 'February', 'March', 'April', 'May', 'June',
+  'July', 'August', 'September', 'October', 'November', 'December',
+] as const;
+// The visible stamp is bare `15/09/26` — unambiguous to a sighted reader in
+// context, but not to a screen reader. Long form goes on aria-label/title.
+function addedLabel(iso: string): string {
+  const [y, m, d] = iso.split('-');
+  const month = MONTHS[Number(m) - 1];
+  if (!y || !d || !month) return `Added ${iso}`;
+  return `Added ${Number(d)} ${month} ${y}`;
+}
+
+function audienceTooltip(a: string): string {
+  if (a === 'beginner') return 'For colleagues new to Claude Code';
+  if (a === 'advanced') return 'For experienced Claude Code users';
+  return 'Applies to everyone';
+}
+
+/** Split a "command — explanation" title so we can render the parts separately. */
+function splitTitle(title: string, fallbackId: string): { command: string; explanation: string } {
+  const parts = title.split(' — ');
+  if (parts.length < 2) {
+    return { command: `/${fallbackId}`, explanation: title };
+  }
+  const head = parts[0]!;
+  return {
+    command: head.startsWith('/') ? head : `/${head}`,
+    explanation: parts.slice(1).join(' — '),
+  };
+}
+
+const GROUPS: Array<{ key: string; label: string; blurb: string; origin: string }> = [
+  {
+    key: 'internal',
+    label: 'Built at the bank',
+    blurb: 'Skills authored by the AI team — tuned for our codebase, conventions, and compliance constraints.',
+    origin: 'internal',
+  },
+  {
+    key: 'external',
+    label: 'Official — from Anthropic',
+    blurb: 'Skills published and maintained by Anthropic themselves. The safest external bet: same vendor as Claude Code, and they ship in the marketplace that is configured out of the box.',
+    origin: 'external',
+  },
+  {
+    key: 'community',
+    label: 'From the community',
+    blurb: 'Skills published by the wider Claude Code community — vetted by us and worth installing.',
+    origin: 'community',
+  },
+];
+
+const grouped = GROUPS.map((g) => ({
+  ...g,
+  items: sorted.filter((s) => String(s.data.origin) === g.origin),
+}));
+---
+
+<MarketingShell
+  title="Skills"
+  description="The skills catalog — reusable Claude Code skills and plugins worth your attention."
+  surfaceId="skills"
+  width="full"
+  hero="none"
+>
+  <section class="hero hero--stack">
+    <div class="wrap">
+      <div class="hero__intro">
+        <h1 class="hero__title">Skills worth <em>installing</em></h1>
+        <p class="hero__lede">
+          <Fragment set:html={linkGlossaryTerms("A curated catalog of Claude Code skills and plugins — the ones we keep reaching for. Each entry tells you what the skill does, who it's for, the slash command you type in Claude, and how to install it.")} />
+        </p>
+      </div>
+    </div>
+  </section>
+
+  {/* Sticky filter strip — sibling of the listing sections so it stays
+      visible through the entire scroll, not just while the hero is on
+      screen. Inner `.hero__filter` retains the existing chip layout
+      styling that other CSS targets via that selector. */}
+  <section class="listing-filter-bar" data-listing-filter-bar>
+    <div class="wrap">
+      <div class="hero__filter">
+        <AudienceFilter scope=".listing-row[data-audience]" />
+        <TopicFilter topics={allCategories} scope=".listing-row[data-topics]" />
+      </div>
+    </div>
+  </section>
+
+  <section class="section section--listing" style="padding-block-end: 0;">
+    <div class="wrap">
+      <aside class="listing-intro">
+        <p class="listing-intro__eyebrow">What is a skill?</p>
+        <p
+          class="listing-intro__body"
+          set:html={
+            "A <strong>" + linkGlossaryTerms("skill") + "</strong> is a reusable workflow you install into " +
+            linkGlossaryTerms("Claude Code") +
+            " once and then call with a <strong>" + linkGlossaryTerms("slash command") + "</strong>. " +
+            "Skills don't replace Claude — they teach it a specific way of working " +
+            "(e.g. how we deploy, how we design schemas, how we run UAT) so you don't repeat the same instructions every session. " +
+            "Click any entry below for the install steps and a worked scenario."
+          }
+        />
+      </aside>
+    </div>
+  </section>
+
+  {grouped.map((group) => {
+    if (group.items.length === 0) return null;
+    const isInternalGroup = group.origin === 'internal';
+    return (
+      <section class="section section--listing" id={group.key}>
+        <div class="wrap">
+          <header class="listing-section__head">
+            <h2 class="listing-section__title">{group.label}</h2>
+            <p class="listing-section__lede">{group.blurb}</p>
+          </header>
+          <ul class="listing-list" role="list">
+            {group.items.map((entry) => {
+              const { command, explanation } = splitTitle(entry.data.title, entry.data.skill_id);
+              return (
+                <li>
+                  <article
+                    id={`skill-${entry.id}`}
+                    class={`listing-row listing-row--linked${isInternalGroup ? ' listing-row--internal' : ''}`}
+                    data-audience={entry.data.audience}
+                    data-topics={entry.data.category}
+                  >
+                    <div class="listing-row__main">
+                      <p class="listing-row__eyebrow">
+                        Skill <span class="listing-row__eyebrow-sep">·</span> {group.label}
+                      </p>
+                      <h3 class="listing-row__title">
+                        <a href={`/skills/${entry.id}/`} class="listing-row__title-link">{explanation}</a>
+                      </h3>
+                      <p class="listing-row__cmd">
+                        <span class="listing-row__cmd-label">Type this in Claude</span>
+                        <code class="listing-row__cmd-code">{command}</code>
+                      </p>
+                      <p class="listing-row__summary" set:html={linkGlossaryTerms(entry.data.ai_summary)} />
+                    </div>
+                    <div class="listing-row__meta">
+                      {entry.data.time_saved && (
+                        <span class="listing-pill listing-pill--time" title="Time you save per use (honest team estimate)">
+                          <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <circle cx="12" cy="12" r="10" />
+                            <polyline points="12 6 12 12 16 14" />
+                          </svg>
+                          <span>{entry.data.time_saved}</span>
+                        </span>
+                      )}
+                      <span
+                        class={`listing-pill listing-pill--audience listing-pill--audience-${entry.data.audience}`}
+                        title={audienceTooltip(entry.data.audience)}
+                      >
+                        {entry.data.audience}
+                      </span>
+                      <time
+                        class="listing-row__added"
+                        datetime={entry.data.authored}
+                        aria-label={addedLabel(entry.data.authored)}
+                        title={addedLabel(entry.data.authored)}
+                      >{formatAdded(entry.data.authored)}</time>
+                      <div class="listing-row__pin">
+                        <PinButton type="skill" slug={entry.id} iconOnly={true} />
+                      </div>
+                    </div>
+                    <div class="listing-row__when">
+                      <span class="listing-row__when-label">Use this when...</span>
+                      <span class="listing-row__when-body" set:html={linkGlossaryTerms(entry.data.when_to_use.replace(/^[Uu]se this when ?/, ''))} />
+                    </div>
+                  </article>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+      </section>
+    );
+  })}
+</MarketingShell>
+
+<script>
+  import '../scripts/sticky-filter-bar.ts';
+</script>
+
+<style>
+  @layer hub.components {
+    /* ─── Skills-only: let row prose use the full card width.
+       Shared `.listing-row` is a `1fr auto` grid, and the meta column
+       (time-saved pill + audience pill + pin) on skills can be wide
+       enough to eat ~40% of the row — leaving the title, cmd chip, and
+       summary visually stranded on the left. Two-part fix scoped to the
+       cluster sections so /tips/ is untouched:
+         1. Drop the row to a single column so `__main` spans full width.
+         2. Float `__meta` absolutely into the top-right corner; reserve
+            right padding on the eyebrow so they don't collide.
+       The summary's 56rem readability cap is also lifted here, with a
+       touch of right padding so the prose doesn't butt the meta block. */
+    #internal .listing-row,
+    #external .listing-row,
+    #community .listing-row {
+      grid-template-columns: 1fr !important;
+      position: relative;
+    }
+    #internal .listing-row__meta,
+    #external .listing-row__meta,
+    #community .listing-row__meta {
+      position: absolute;
+      top: 1.25rem;
+      right: 1.25rem;
+      justify-self: unset;
+    }
+    #internal .listing-row__eyebrow,
+    #external .listing-row__eyebrow,
+    #community .listing-row__eyebrow {
+      padding-right: 22rem;  /* reserve space for the absolute-positioned meta */
+    }
+    #internal .listing-row__summary,
+    #external .listing-row__summary,
+    #community .listing-row__summary {
+      max-width: none !important;
+      padding-right: 0.25rem;
+    }
+
+    /* ─── Internal-origin row accent (gold left edge) ──────── */
+    .listing-row--internal {
+      border-left: 3px solid #c79a3a !important;
+    }
+    .listing-row--internal:hover {
+      border-left-color: #c79a3a !important;
+    }
+  }
+</style>

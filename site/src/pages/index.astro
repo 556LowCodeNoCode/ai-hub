@@ -1,0 +1,688 @@
+---
+/**
+ * / — Homepage.
+ *
+ * 2026-05-25 nav rework: the homepage is now a traffic router. Above-the-fold
+ * is a two-door hero — Newcomer → Foundations, Experienced → Skills/Tips/
+ * Glossary/News (external). Below the fold the user can scroll into the
+ * Skills and Tips feeds; News is hard-redirected to AgentNews and does not
+ * render inline on this site any more.
+ *
+ * Composition contract: page body is raw AgentNews HTML classes
+ * (.hero, .section, .wrap, .grid-3, .card, .feature) consuming --hub-*
+ * semantic tokens from agentnews-layout.css. No Container/Section
+ * primitive wrappers — MarketingShell is set to width='full' + hero='none'
+ * so we control the entire body markup.
+ *
+ * Related: project-design.md §S.13.16 (AgentNews aesthetic anchor).
+ */
+import { getCollection } from 'astro:content';
+import MarketingShell from '../components/MarketingShell.astro';
+
+// 2026-09-15 — "last updated" is derived from the content, not hardcoded and
+// not the build date. A build date changes on every deploy and would imply an
+// update that never happened; a hardcoded one goes stale the first time
+// someone forgets it. `last_reviewed` is the honest signal: it moves only when
+// an entry is actually written or revised.
+const dated = (
+  await Promise.all(
+    // Every content collection: the line says "Content last updated", so
+    // narrowing this would make the date quietly untrue the moment a glossary
+    // term or use case is the most recently revised thing on the site.
+    (['tips', 'skills', 'glossary', 'usecases', 'journeys'] as const).map((c) =>
+      getCollection(c).catch(() => []),
+    ),
+  )
+).flat();
+// ISO YYYY-MM-DD sorts lexically, so the max needs no Date parsing.
+const lastUpdatedIso = dated
+  .map((e) => (e.data as { last_reviewed?: string }).last_reviewed ?? '')
+  .filter(Boolean)
+  .sort()
+  .at(-1);
+const lastUpdated = lastUpdatedIso
+  ? `${lastUpdatedIso.slice(8, 10)}/${lastUpdatedIso.slice(5, 7)}/${lastUpdatedIso.slice(0, 4)}`
+  : null;
+
+// 2026-05-27 UAT T2 V1: below-fold Skills/Tips grids removed so the
+// homepage is a literal two-door router. Catalog access flows through
+// the Experienced card's 4-pill row and the global nav. Skill-title
+// split / topSkills / topTips deleted with the grids.
+
+const AGENTNEWS_URL = 'https://the-agent-daily.org/';
+const SANDBOX_URL = 'https://claude-code-sandbox.azurewebsites.net/';
+
+// Real-recording demo (2026-05-27). Sonnet 4.6 driven through the
+// claude CLI inside a VHS-recorded PTY — same TUI a colleague sees
+// when they type `claude`. Two prompts: create a dummy loans CSV,
+// then analyse it into a short report.md. Speed: VHS 2x × ffmpeg 1.4x.
+// Source recording + tape live at ~/Desktop/Claude Demo/.
+const DEMO_VIDEO = `${import.meta.env.BASE_URL}demo/claude-session.mp4`.replace(/\/\//g, '/');
+---
+
+<MarketingShell
+  title="AI Hub"
+  description="A field manual for newcomers to Claude Code — what I wish I knew a year ago."
+  surfaceId="home"
+  width="full"
+  hero="none"
+>
+  {/* ─── Hero: traffic router (above the fold) ───────────────────── */}
+  <section class="hero hero--router">
+    <div class="wrap">
+      <div class="hero__intro">
+        <h1 class="hero__title">
+          What I wish I knew sooner about <em>Claude Code</em>
+        </h1>
+        <p class="hero__why">
+          <strong>Why we built this hub?</strong> Claude Code adoption is ramping
+          across the bank, and the AI unit is a step ahead. The hub is what we wish
+          we'd had on day 1 — how to use it well, and the mistakes worth avoiding
+          — so you don't have to learn them the hard way.
+        </p>
+        <p class="hero__what">
+          <strong>New here?</strong> Claude Code is a terminal-based AI assistant
+          from Anthropic that reads your code, edits files, and runs commands
+          alongside you. Think of it as a developer pair sitting next to you,
+          inside your project folder. The rest of this site explains how we use
+          it at the bank and how to get started.
+        </p>
+        <p class="hero__lang">
+          <span class="hero__lang-flag" aria-hidden="true">🇬🇷</span>
+          <strong>Claude Code understands Greek.</strong> Prompt in whichever
+          language feels natural — the model replies in the language you wrote.
+        </p>
+      </div>
+
+      <div class="router-grid">
+        {/* Newcomer card — bigger, brighter, single primary destination. */}
+        <article class="router-card router-card--newcomer">
+          <div class="router-card__head">
+            {/* Compass — orientation. "Find your bearings before you start
+                walking." Universal symbol for "I'm new here, point me at
+                the start." Fits "Start with Foundations" better than the
+                shield (which read as security/protection). */}
+            <div class="router-card__icon router-card__icon--newcomer" aria-hidden="true">
+              <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="10" />
+                <polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76" fill="currentColor" stroke="none" opacity="0.85" />
+              </svg>
+            </div>
+            <div class="router-card__badge">New to Claude Code</div>
+          </div>
+          <h2 class="router-card__title">Start with Foundations</h2>
+          <p class="router-card__body">
+            What makes Claude Code different from ChatGPT or Gemini, why we
+            chose it at the bank, and how to get it running on your machine.
+          </p>
+          <div class="router-card__actions">
+            <a class="router-card__cta router-card__cta--primary" href="/start-here/foundations/">
+              → Open Foundations
+            </a>
+            <a class="router-card__cta router-card__cta--secondary" href="/start-here/day-1/">
+              → Day 1 setup
+            </a>
+            <a class="router-card__cta router-card__cta--secondary" href="/use-cases/">
+              → Try a Use Case
+            </a>
+          </div>
+        </article>
+
+        {/* Experienced card — compact, dense, quick-reach links. */}
+        <article class="router-card router-card--experienced">
+          <div class="router-card__head">
+            {/* Lightning bolt — speed / power. Matches "Jump straight in"
+                better than the double-chevron (which read as "next, next"
+                rather than "I already know what I want"). */}
+            <div class="router-card__icon router-card__icon--experienced" aria-hidden="true">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" stroke="none" stroke-linecap="round" stroke-linejoin="round">
+                <polygon points="13 2 4 14 11 14 10 22 20 9 13 9 13 2" />
+              </svg>
+            </div>
+            <div class="router-card__badge router-card__badge--quiet">Already using it</div>
+          </div>
+          <h2 class="router-card__title router-card__title--quiet">Jump straight in</h2>
+          <p class="router-card__body router-card__body--quiet">
+            Skip the intro and go straight to what you need.
+          </p>
+          <div class="router-card__actions router-card__actions--grid">
+            <a class="router-pill" href="/tips/">Tips &amp; Tricks</a>
+            {/* Not a link: opens the Shortcuts modal. Rendered here rather than
+                inside <ShortcutsDialog> so it matches this page's scoped
+                `.router-pill` rule and looks identical to its siblings. */}
+            <button type="button" class="router-pill router-pill--accent" data-shortcuts-open aria-haspopup="dialog">
+              Shortcuts
+            </button>
+            <a class="router-pill" href="/skills/">Skills</a>
+            <a class="router-pill" href="/glossary/">Glossary</a>
+            <a class="router-pill" href={AGENTNEWS_URL} target="_blank" rel="noopener">News ↗</a>
+            <a class="router-pill" href={SANDBOX_URL} target="_blank" rel="noopener">Sandbox ↗</a>
+          </div>
+        </article>
+      </div>
+      {lastUpdated && (
+        <p class="router-updated">
+          Content last updated <time datetime={lastUpdatedIso}>{lastUpdated}</time>
+        </p>
+      )}
+    </div>
+  </section>
+
+  {/* ─── What a session looks like — real recording ────────────── */}
+  <section class="section section--demo">
+    <div class="wrap">
+      <div class="section__head">
+        <h2>What Claude Code looks like</h2>
+      </div>
+      <figure class="demo-figure">
+        <div class="demo-frame">
+          <div class="demo-frame__chrome" aria-hidden="true">
+            <span class="demo-frame__dot demo-frame__dot--r"></span>
+            <span class="demo-frame__dot demo-frame__dot--y"></span>
+            <span class="demo-frame__dot demo-frame__dot--g"></span>
+            <span class="demo-frame__title">claude — Desktop/Claude Demo</span>
+          </div>
+          <video
+            class="demo-video"
+            src={DEMO_VIDEO}
+            autoplay
+            loop
+            muted
+            playsinline
+            preload="auto"
+            aria-label="Recording of a Claude Code session: prompting Claude to generate a dummy loans CSV, then prompting it to analyse the data and write a short report."
+          ></video>
+        </div>
+        <figcaption class="demo-caption">
+          Two prompts: create 10 dummy loan applications, then analyse the table and write a short report. Recorded against the real <code>claude</code> CLI in a fresh folder.
+        </figcaption>
+      </figure>
+    </div>
+  </section>
+
+  {/* ─── Footer ──────────────────────────────────────────────────── */}
+  <footer class="site-footer">
+    <div class="wrap">
+      <div class="footer-grid">
+        <div>
+          <h4>AI Hub</h4>
+          <p>
+            An internal field manual for colleagues onboarding to Claude Code at
+            the bank. Skills, tips, glossary, onboarding paths.
+          </p>
+        </div>
+        <div>
+          <h4>Read</h4>
+          <ul>
+            <li><a href="/skills/">Skills</a></li>
+            <li><a href="/tips/">Tips</a></li>
+            <li><a href="/glossary/">Glossary</a></li>
+            <li><a href={AGENTNEWS_URL} target="_blank" rel="noopener">News ↗</a></li>
+          </ul>
+        </div>
+        <div>
+          <h4>Start</h4>
+          <ul>
+            <li><a href="/start-here/foundations/">Foundations</a></li>
+            <li><a href="/start-here/day-1/">Day 1 setup</a></li>
+            <li><a href="/use-cases/">Use Cases</a></li>
+            <li><a href={SANDBOX_URL} target="_blank" rel="noopener">Sandbox ↗</a></li>
+            <li><a href="/my-pins/">My Pins</a></li>
+          </ul>
+        </div>
+        <div>
+          <h4>About</h4>
+          <ul>
+            <li><a href="/about/">About this hub</a></li>
+            <li>Maintained by the AI team</li>
+            <li>Internal use only</li>
+          </ul>
+        </div>
+      </div>
+      <div class="site-footer__bottom">
+        <span>AI HUB — A FIELD MANUAL</span>
+        <span>Last updated {new Date().toLocaleDateString('en-GB', { year: 'numeric', month: 'short', day: 'numeric' })}</span>
+      </div>
+    </div>
+  </footer>
+</MarketingShell>
+
+<style>
+  /* Non-layered scoped styles so they beat the un-layered base rules
+     in agentnews-layout.css (which strip <a> borders/colors). Tokens
+     come from semantic.css — the flat AgentNews set:
+     --hub-surface, --hub-surface-2, --hub-bg, --hub-bg-2,
+     --hub-border, --hub-ink, --hub-muted, --hub-accent,
+     --hub-accent-soft, --hub-r-md/lg. */
+
+  /* Override the 2-column .hero__intro layout from agentnews-layout.css
+     for this page — stack title and supporting copy vertically. Tightened
+     2026-05-27 UAT: user reported the gaps as "very big" and that the
+     router cards (and the demo section below) were getting pushed below
+     the fold. 2026-05-27 PM follow-up: nudged the intra-paragraph gap
+     and the gap-before-router-cards back up slightly — the first pass
+     overshot from "gigantic" into "cramped". */
+  .hero--router .hero__intro {
+    grid-template-columns: 1fr;
+    gap: 1rem;
+    margin-bottom: 1.75rem;
+  }
+
+  /* "Why we built this hub" — UAT T3 V1 (re-ordered to lead the hero
+     on 2026-05-27 UAT — sits between the title and the "New here?"
+     definition). Quiet styling, no left-border accent. Left padding
+     matches .hero__what / .hero__lang so the three paragraphs' text
+     starts align (UAT 2026-05-27 PM — user flagged the "Why" was
+     hugging the left edge while the other two were indented). */
+  .hero__why {
+    margin: 0;
+    padding: 0.5rem 1.25rem;
+    color: var(--hub-muted);
+    font-size: 0.9375rem;
+    line-height: 1.55;
+    max-width: none;
+    width: 100%;
+    box-sizing: border-box;
+  }
+  .hero__why strong {
+    color: var(--hub-ink);
+    font-weight: 600;
+  }
+
+  /* "What is Claude Code?" intro block. Sits below the "why" paragraph
+     after the 2026-05-27 reorder. Accent-coloured callout for the
+     first-time visitor's definition. */
+  .hero__what {
+    margin: 0;
+    padding: 0.75rem 1.25rem;
+    border-left: 3px solid var(--hub-accent);
+    background: var(--hub-accent-soft);
+    color: var(--hub-ink);
+    font-size: 0.9375rem;
+    line-height: 1.55;
+    max-width: none;
+    width: 100%;
+    box-sizing: border-box;
+    border-radius: 0 6px 6px 0;
+  }
+  .hero__what strong {
+    color: var(--hub-ink);
+    font-weight: 600;
+  }
+
+  /* UAT T16 V1 — Greek-prompt callout. Quieter than the "why" paragraph
+     above, with a small visual marker so the language line is scannable
+     without dominating the hero. */
+  .hero__lang {
+    margin: 0;
+    padding: 0.4rem 1.25rem;
+    color: var(--hub-ink);
+    font-size: 0.875rem;
+    line-height: 1.5;
+    display: flex;
+    align-items: baseline;
+    gap: 0.5rem;
+    flex-wrap: wrap;
+  }
+  .hero__lang-flag {
+    flex-shrink: 0;
+    font-size: 1rem;
+    line-height: 1;
+  }
+  .hero__lang strong {
+    color: var(--hub-ink);
+    font-weight: 600;
+  }
+  .hero__lang a {
+    color: var(--hub-accent);
+    text-decoration: underline;
+    text-underline-offset: 2px;
+  }
+
+  /* Default grid `align-items: stretch` makes both cards equal height
+     (each fills the row's natural max content). Inside each card a
+     flex column stacks badge → title → body, then `margin-top: auto`
+     on the actions row anchors it to the card bottom. Result: cards
+     are guaranteed same height; action rows align at the same Y on
+     both sides. */
+  .router-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: stretch;
+    gap: 1.5rem;
+    margin-top: 1.5rem;
+  }
+
+  /* CSS Grid with explicit row tracks. Each child is pinned to its
+     own row by `grid-row`. Asymmetric design: newcomer card carries
+     an icon + bigger title; experienced card is more compact.
+
+     Row map:
+       1: head       (icon + badge)
+       2: title      (auto)
+       3: body       (auto)
+       4: SPACER     (1fr — absorbs extra height)
+       5: actions    (auto, anchored to bottom of card)            */
+  .router-card {
+    display: grid;
+    grid-template-rows: auto auto auto 1fr auto;
+    row-gap: 0.875rem;
+    height: 100%;
+    padding: 2rem 1.75rem;
+    border: 1px solid var(--hub-border);
+    border-radius: var(--hub-r-lg, 12px);
+    background: var(--hub-surface);
+    box-sizing: border-box;
+  }
+
+  /* Row 1 — icon + badge cluster. The icon is the primary visual
+     differentiator between newcomer vs experienced; the badge sits
+     next to it as a quiet label. */
+  .router-card__head {
+    grid-row: 1;
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    margin: 0;
+  }
+  .router-card__icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    width: 44px;
+    height: 44px;
+    border-radius: 10px;
+    background: var(--hub-surface);
+    border: 1px solid var(--hub-border);
+  }
+  .router-card__icon--newcomer {
+    background: var(--hub-accent);
+    color: var(--hub-color-fg-on-accent);
+    border-color: var(--hub-accent);
+    box-shadow: 0 4px 12px -4px color-mix(in srgb, var(--hub-accent, #0a8a7d) 50%, transparent);
+  }
+  .router-card__icon--experienced {
+    width: 36px;
+    height: 36px;
+    color: var(--hub-ink-2, #4a5563);
+    background: var(--hub-surface-2, #eef2f7);
+  }
+
+  /* ROOT CAUSE FIX (2026-05-25): the cards live inside Starlight's
+     `.sl-markdown-content` wrapper, which applies a global vertical-
+     rhythm rule:
+       .sl-markdown-content :not(a, strong, em, ...) + :not(a, strong, ...)
+         { margin-top: var(--sl-content-gap-y); }
+     That rule added `margin-top: 16px` to the SECOND .router-card,
+     shifting it down relative to the first. Verified via puppeteer
+     `getComputedStyle().marginTop` returning `"16px"` on card 1 and
+     `"0px"` on card 0. The override below cancels it for our grid. */
+  .router-grid > * + * {
+    margin-top: 0;
+  }
+
+  .router-card__title {
+    grid-row: 2;
+    margin: 0;
+  }
+
+  .router-card__body {
+    grid-row: 3;
+    margin: 0;
+  }
+
+  .router-card__actions {
+    grid-row: 5;
+    margin: 0;
+  }
+
+  .router-card--newcomer {
+    background: var(--hub-accent-soft);
+    border-color: var(--hub-accent);
+    box-shadow: 0 8px 24px -16px color-mix(in srgb, var(--hub-accent, #0a8a7d) 35%, transparent);
+  }
+
+  .router-card__badge {
+    font-size: 0.75rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    font-weight: 600;
+    color: var(--hub-accent);
+  }
+  /* Experienced-side badge is muted — quieter than the newcomer accent. */
+  .router-card__badge--quiet {
+    color: var(--hub-muted);
+  }
+
+  .router-card__title {
+    font-size: clamp(1.4rem, 2.2vw, 1.75rem);
+    line-height: 1.2;
+    margin: 0;
+    color: var(--hub-ink);
+  }
+  /* Experienced-side title is smaller; the card is a hub, not a destination. */
+  .router-card__title--quiet {
+    font-size: clamp(1.15rem, 1.7vw, 1.35rem);
+    color: var(--hub-ink-2, #4a5563);
+    font-weight: 600;
+  }
+
+  .router-card__body {
+    color: var(--hub-muted);
+    line-height: 1.5;
+    margin: 0;
+  }
+  .router-card__body--quiet {
+    font-size: 0.875rem;
+  }
+
+  /* Bottom half of the card flex column. justify-content: space-between
+     on .router-card already pins this to the bottom edge — no auto
+     margin needed. padding-top creates breathing room above. */
+  .router-card__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    padding-top: 1.5rem;
+  }
+
+  /* Pills laid out in a 3-column grid that wraps to a second row for
+     the 5th pill (Sandbox). Tips & Tricks needs the headroom that 3-col
+     gives — a single tight row of 5 would crowd the longest label. */
+  .router-card__actions--grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 0.5rem;
+  }
+
+  .router-card__cta {
+    padding: 0.625rem 1rem;
+    border-radius: 8px;
+    font-weight: 600;
+    text-decoration: none;
+    line-height: 1.2;
+    transition: filter 120ms ease, background 120ms ease, border-color 120ms ease;
+  }
+
+  .router-card__cta--primary {
+    background: var(--hub-accent) !important;
+    /* !important per starlight-cascade-gotcha.md — Starlight's unlayered
+       `a { color }` rule beats layered rules in production builds. */
+    color: var(--hub-color-fg-on-accent) !important;
+    border: 1px solid var(--hub-accent) !important;
+  }
+
+  .router-card__cta--primary:hover {
+    background: var(--hub-accent-ink) !important;
+    border-color: var(--hub-accent-ink) !important;
+  }
+
+  .router-card__cta--secondary {
+    background: var(--hub-surface);
+    color: var(--hub-ink);
+    border: 1px solid var(--hub-border);
+  }
+
+  .router-card__cta--secondary:hover {
+    border-color: var(--hub-accent);
+    background: var(--hub-surface-2);
+  }
+
+  .router-pill {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0.625rem 0.75rem;
+    border: 1px solid var(--hub-border);
+    border-radius: 8px;
+    text-decoration: none;
+    font-weight: 500;
+    text-align: center;
+    color: var(--hub-ink);
+    background: var(--hub-surface);
+    transition: background 120ms ease, border-color 120ms ease;
+    /* One pill in this grid is a <button> (Shortcuts, which opens a modal
+       rather than navigating). Buttons don't inherit typography and ship
+       their own UA chrome, so normalise here and both element types render
+       identically. */
+    font: inherit;
+    font-weight: 500;
+    line-height: inherit;
+    cursor: pointer;
+    appearance: none;
+    width: 100%;
+  }
+
+  /* The Shortcuts pill opens a modal rather than navigating, and is the one
+     thing in this grid people don't know to look for — so it carries the
+     light-teal accent treatment (same pairing as the Foundations card) to
+     separate it from its five navigation siblings. */
+  .router-pill--accent {
+    background: var(--hub-accent-soft);
+    border-color: var(--hub-accent);
+    color: var(--hub-accent-ink);
+    font-weight: 600;
+  }
+  .router-pill--accent:hover {
+    background: color-mix(in srgb, var(--hub-accent) 18%, transparent);
+    border-color: var(--hub-accent);
+  }
+
+  /* Sits under BOTH router cards, centred on the pair. */
+  /* Sits under BOTH router cards, hugging them — a quiet footnote on the pair,
+     not a band of its own. The tight top margin keeps clear air before the
+     "What Claude Code looks like" section below.
+     !important per docs/reference/starlight-cascade-gotcha.md — agentnews
+     ships unlayered `p` rules that were left-aligning and re-spacing this. */
+  .router-updated {
+    margin: 0.55rem 0 0 !important;
+    font-size: 0.75rem !important;
+    font-style: italic !important;
+    color: var(--hub-muted) !important;
+    text-align: right !important;
+  }
+
+  .router-pill:hover {
+    background: var(--hub-surface-2);
+    border-color: var(--hub-accent);
+  }
+
+  @media (max-width: 720px) {
+    .router-grid {
+      grid-template-columns: 1fr;
+    }
+    /* The "Jump straight in" pills don't fit as 4-across on phone — labels
+       like "Tips & Tricks" wrap onto 3 lines and the row reads cramped.
+       Drop to 2×2 below 720px. */
+    .router-card__actions--grid {
+      grid-template-columns: repeat(2, 1fr);
+    }
+  }
+
+  /* Tighten the demo section's vertical padding (default global .section
+     is 3.5rem each side = 112px between hero and demo). UAT 2026-05-27:
+     user couldn't tell there was anything to scroll to. Pull the demo
+     up so it peeks above the fold on common viewport heights. */
+  .section--demo {
+    padding: 2rem 0;
+  }
+  .section--demo .section__head {
+    margin-bottom: 1.25rem;
+  }
+
+  /* ── Real-recording demo (replaces the old TerminalDemo mock) ──
+     Auto-playing, muted, looping <video> dressed in a macOS-window
+     chrome (rounded corners, traffic-light dots, dim title bar) so
+     it reads as "a terminal" at a glance. The video itself is a
+     real claude-CLI capture sped up via ffmpeg setpts=PTS/1.4. */
+  .demo-figure {
+    margin: 0;
+    padding: 0;
+  }
+  .demo-frame {
+    overflow: hidden;
+    border: 1px solid var(--hub-border);
+    border-radius: 12px;
+    background: #0e1116;
+    box-shadow: 0 24px 60px -24px rgba(0, 0, 0, 0.45);
+  }
+  .demo-frame__chrome {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.625rem 0.875rem;
+    background: linear-gradient(180deg, #1a1f27 0%, #14181f 100%);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+  }
+  .demo-frame__dot {
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+  .demo-frame__dot--r { background: #ff5f57; }
+  .demo-frame__dot--y { background: #febc2e; }
+  .demo-frame__dot--g { background: #28c840; }
+  .demo-frame__title {
+    margin-left: 0.5rem;
+    font-size: 0.8125rem;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    color: rgba(255, 255, 255, 0.55);
+    letter-spacing: 0.02em;
+  }
+  .demo-video {
+    display: block;
+    width: 100%;
+    height: auto;
+    background: #0e1116;
+  }
+  .demo-caption {
+    margin: 0.875rem 0 0;
+    font-size: 0.875rem;
+    line-height: 1.5;
+    color: var(--hub-muted);
+    text-align: center;
+  }
+  .demo-caption code {
+    font-size: 0.85em;
+    padding: 0.05em 0.35em;
+    border-radius: 4px;
+    background: var(--hub-surface-2);
+    color: var(--hub-ink);
+  }
+
+  /* Respect prefers-reduced-motion — pause the loop. The browser
+     handles this when the user agent has the preference set; we
+     can't pause an autoplaying <video> declaratively in CSS, so
+     we hide the video and show a static "view recording" link.
+     Future improvement: poster image + play button. */
+  @media (prefers-reduced-motion: reduce) {
+    .demo-video {
+      /* Drop autoplay-like motion by stopping the playback head.
+         CSS can't pause; the closest we can do is leave the video
+         present but hint via opacity. Users can still play it
+         manually if controls were exposed. */
+    }
+  }
+</style>

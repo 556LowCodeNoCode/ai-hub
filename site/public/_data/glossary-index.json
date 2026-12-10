@@ -1,0 +1,510 @@
+{
+  "schema_version": 1,
+  "type": "glossary",
+  "items": [
+    {
+      "slug": "agent",
+      "title": "Agent (vs chatbot, plus subagents)",
+      "audience": "beginner",
+      "topics": [
+        "foundations",
+        "agents",
+        "orchestration"
+      ]
+    },
+    {
+      "slug": "anthropic",
+      "title": "Anthropic",
+      "audience": "beginner",
+      "topics": [
+        "foundations",
+        "vendors"
+      ]
+    },
+    {
+      "slug": "api",
+      "title": "API (application programming interface)",
+      "audience": "beginner",
+      "topics": [
+        "foundations",
+        "tools"
+      ]
+    },
+    {
+      "slug": "bash",
+      "title": "Bash",
+      "audience": "beginner",
+      "topics": [
+        "tooling",
+        "shell",
+        "fundamentals"
+      ]
+    },
+    {
+      "slug": "branch",
+      "title": "Branch",
+      "audience": "beginner",
+      "topics": [
+        "github",
+        "fundamentals"
+      ]
+    },
+    {
+      "slug": "build-time-vs-runtime",
+      "title": "Build time vs. runtime",
+      "audience": "both",
+      "topics": [
+        "llm-strategy",
+        "architecture"
+      ]
+    },
+    {
+      "slug": "cd",
+      "title": "cd",
+      "audience": "beginner",
+      "topics": [
+        "shell",
+        "fundamentals"
+      ]
+    },
+    {
+      "slug": "claude-code",
+      "title": "Claude Code",
+      "audience": "both",
+      "topics": [
+        "claude-code",
+        "fundamentals"
+      ]
+    },
+    {
+      "slug": "claude-vs-chatgpt-vs-gemini",
+      "title": "Claude vs ChatGPT vs Gemini vs Grok",
+      "audience": "beginner",
+      "topics": [
+        "foundations",
+        "disambiguation"
+      ]
+    },
+    {
+      "slug": "claudemd",
+      "title": "CLAUDE.md",
+      "audience": "beginner",
+      "topics": [
+        "conventions",
+        "setup"
+      ]
+    },
+    {
+      "slug": "cli",
+      "title": "CLI (command-line interface)",
+      "audience": "beginner",
+      "topics": [
+        "foundations",
+        "tools"
+      ]
+    },
+    {
+      "slug": "commit",
+      "title": "Commit",
+      "audience": "beginner",
+      "topics": [
+        "github",
+        "fundamentals"
+      ]
+    },
+    {
+      "slug": "compacting",
+      "title": "Compacting",
+      "audience": "both",
+      "topics": [
+        "claude-code",
+        "fundamentals"
+      ]
+    },
+    {
+      "slug": "completion",
+      "title": "Completion",
+      "audience": "beginner",
+      "topics": [
+        "foundations",
+        "prompting"
+      ]
+    },
+    {
+      "slug": "container",
+      "title": "Container",
+      "audience": "beginner",
+      "topics": [
+        "tooling",
+        "deployment",
+        "infrastructure"
+      ]
+    },
+    {
+      "slug": "context-window",
+      "title": "Context window",
+      "audience": "both",
+      "topics": [
+        "claude-code",
+        "fundamentals"
+      ]
+    },
+    {
+      "slug": "database",
+      "title": "Database",
+      "audience": "beginner",
+      "topics": [
+        "fundamentals",
+        "infrastructure"
+      ]
+    },
+    {
+      "slug": "deployment",
+      "title": "Deployment",
+      "audience": "both",
+      "topics": [
+        "deployment",
+        "infrastructure"
+      ]
+    },
+    {
+      "slug": "docker",
+      "title": "Docker",
+      "audience": "beginner",
+      "topics": [
+        "tooling",
+        "deployment",
+        "infrastructure"
+      ]
+    },
+    {
+      "slug": "frontmatter",
+      "title": "Frontmatter",
+      "audience": "beginner",
+      "topics": [
+        "authoring",
+        "conventions"
+      ]
+    },
+    {
+      "slug": "gh",
+      "title": "gh (GitHub CLI)",
+      "audience": "beginner",
+      "topics": [
+        "github",
+        "tooling"
+      ]
+    },
+    {
+      "slug": "git",
+      "title": "Git",
+      "audience": "beginner",
+      "topics": [
+        "github",
+        "fundamentals"
+      ]
+    },
+    {
+      "slug": "github",
+      "title": "GitHub",
+      "audience": "beginner",
+      "topics": [
+        "github",
+        "fundamentals"
+      ]
+    },
+    {
+      "slug": "gsd",
+      "title": "GSD (Get Shit Done) framework",
+      "audience": "advanced",
+      "topics": [
+        "workflow",
+        "planning"
+      ]
+    },
+    {
+      "slug": "gui",
+      "title": "GUI (graphical user interface)",
+      "audience": "beginner",
+      "topics": [
+        "foundations",
+        "tools"
+      ]
+    },
+    {
+      "slug": "hallucination",
+      "title": "Hallucination",
+      "audience": "beginner",
+      "topics": [
+        "foundations",
+        "ai-basics",
+        "safety"
+      ]
+    },
+    {
+      "slug": "hook",
+      "title": "Hook",
+      "audience": "advanced",
+      "topics": [
+        "automation",
+        "customization",
+        "claude-code"
+      ]
+    },
+    {
+      "slug": "http",
+      "title": "HTTP",
+      "audience": "beginner",
+      "topics": [
+        "foundations",
+        "web"
+      ]
+    },
+    {
+      "slug": "issue",
+      "title": "Issue",
+      "audience": "beginner",
+      "topics": [
+        "github",
+        "fundamentals"
+      ]
+    },
+    {
+      "slug": "large-language-model",
+      "title": "Large language model (LLM)",
+      "audience": "beginner",
+      "topics": [
+        "foundations",
+        "ai-basics"
+      ]
+    },
+    {
+      "slug": "markdown",
+      "title": "Markdown",
+      "audience": "beginner",
+      "topics": [
+        "authoring",
+        "formats"
+      ]
+    },
+    {
+      "slug": "mcp",
+      "title": "MCP (Model Context Protocol)",
+      "audience": "both",
+      "topics": [
+        "protocol",
+        "integrations"
+      ]
+    },
+    {
+      "slug": "model",
+      "title": "Model",
+      "audience": "beginner",
+      "topics": [
+        "foundations",
+        "claude-code"
+      ]
+    },
+    {
+      "slug": "permission-mode",
+      "title": "Permission mode",
+      "audience": "beginner",
+      "topics": [
+        "claude-code",
+        "foundations"
+      ]
+    },
+    {
+      "slug": "plan-mode",
+      "title": "Plan mode",
+      "audience": "beginner",
+      "topics": [
+        "claude-code",
+        "foundations"
+      ]
+    },
+    {
+      "slug": "plugin",
+      "title": "Plugin",
+      "audience": "advanced",
+      "topics": [
+        "extensibility",
+        "marketplace"
+      ]
+    },
+    {
+      "slug": "postgres",
+      "title": "Postgres",
+      "audience": "beginner",
+      "topics": [
+        "tooling",
+        "database",
+        "infrastructure"
+      ]
+    },
+    {
+      "slug": "project",
+      "title": "Project",
+      "audience": "beginner",
+      "topics": [
+        "foundations",
+        "claude-code"
+      ]
+    },
+    {
+      "slug": "prompt",
+      "title": "Prompt",
+      "audience": "beginner",
+      "topics": [
+        "foundations",
+        "prompting"
+      ]
+    },
+    {
+      "slug": "pull-request",
+      "title": "Pull Request (PR)",
+      "audience": "beginner",
+      "topics": [
+        "github",
+        "fundamentals"
+      ]
+    },
+    {
+      "slug": "repository",
+      "title": "Repository",
+      "audience": "beginner",
+      "topics": [
+        "github",
+        "fundamentals"
+      ]
+    },
+    {
+      "slug": "rss",
+      "title": "RSS (Really Simple Syndication)",
+      "audience": "beginner",
+      "topics": [
+        "foundations"
+      ]
+    },
+    {
+      "slug": "sandbox",
+      "title": "Sandbox",
+      "audience": "beginner",
+      "topics": [
+        "infrastructure",
+        "tooling",
+        "claude-code"
+      ]
+    },
+    {
+      "slug": "session",
+      "title": "Session",
+      "audience": "beginner",
+      "topics": [
+        "claude-code",
+        "foundations"
+      ]
+    },
+    {
+      "slug": "shell-commands",
+      "title": "Shell commands",
+      "audience": "beginner",
+      "topics": [
+        "foundations",
+        "tools"
+      ]
+    },
+    {
+      "slug": "shell",
+      "title": "Shell",
+      "audience": "beginner",
+      "topics": [
+        "shell",
+        "fundamentals"
+      ]
+    },
+    {
+      "slug": "skill",
+      "title": "Skill",
+      "audience": "both",
+      "topics": [
+        "skills",
+        "automation"
+      ]
+    },
+    {
+      "slug": "slash-command",
+      "title": "Slash command",
+      "audience": "beginner",
+      "topics": [
+        "claude-code",
+        "fundamentals"
+      ]
+    },
+    {
+      "slug": "subagent",
+      "title": "Subagent",
+      "audience": "advanced",
+      "topics": [
+        "claude-code",
+        "tooling"
+      ]
+    },
+    {
+      "slug": "terminal",
+      "title": "Terminal",
+      "audience": "beginner",
+      "topics": [
+        "shell",
+        "fundamentals"
+      ]
+    },
+    {
+      "slug": "token",
+      "title": "Token",
+      "audience": "beginner",
+      "topics": [
+        "foundations",
+        "ai-basics"
+      ]
+    },
+    {
+      "slug": "tool-use",
+      "title": "Tool use",
+      "audience": "beginner",
+      "topics": [
+        "foundations",
+        "agents"
+      ]
+    },
+    {
+      "slug": "vm",
+      "title": "VM",
+      "audience": "beginner",
+      "topics": [
+        "infrastructure",
+        "tooling",
+        "deployment"
+      ]
+    },
+    {
+      "slug": "wsl",
+      "title": "WSL",
+      "audience": "beginner",
+      "topics": [
+        "shell",
+        "windows",
+        "infrastructure"
+      ]
+    },
+    {
+      "slug": "yaml",
+      "title": "YAML",
+      "audience": "beginner",
+      "topics": [
+        "config",
+        "formats"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,14 @@
+{
+  "name": "ai-hub-marketplace",
+  "owner": {
+    "name": "AI Hub",
+    "url": "https://github.com/556LowCodeNoCode/ai-hub"
+  },
+  "plugins": [
+    {
+      "name": "ai-hub",
+      "source": "./plugin",
+      "description": "Claude Code knowledge hub for bank colleagues — ten /hub-* commands over a bundled markdown snapshot."
+    }
+  ]
+}

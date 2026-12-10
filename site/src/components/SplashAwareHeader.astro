@@ -1,0 +1,715 @@
+---
+/**
+ * SplashAwareHeader.astro
+ *
+ * Override for Starlight 0.39's `Header` component, wired in
+ * astro.config.mjs via `components: { Header: ... }`. Replaces the
+ * "two stacked nav bars" pattern (Starlight header + MarketingShell
+ * top-nav) with ONE unified nav on splash pages, while preserving
+ * Starlight's default chrome on content-detail pages.
+ *
+ * Routing logic:
+ *
+ *   const isSplash = Astro.locals.starlightRoute.entry.data.template === 'splash';
+ *
+ *   if (isSplash)
+ *     → render the unified hub-topnav: brand + section links + Pagefind
+ *       search trigger + AuthControls (Sign in XOR chip) + ThemeSelect +
+ *       mobile drawer + SignInModal + ShortcutsDialog.
+ *
+ *       ShortcutsDialog is mounted in the SPLASH branch only, beside the nav
+ *       that triggers it. The content-detail branch renders Starlight's
+ *       default header, which has no section links and so no Shortcuts
+ *       trigger. Mounting it here (not in MarketingShell) is deliberate:
+ *       Starlight renders this component as the Header override, so the
+ *       dialog exists wherever the trigger does — and exactly once, which
+ *       matters because the wiring looks it up by element id.
+ *
+ *   else (content-detail page)
+ *     → render the default Starlight Header markup verbatim. SocialIcons
+ *       resolves to SocialIconsOverride.astro which keeps AuthControls +
+ *       SignInModal mounted there.
+ *
+ * Why an override (reverses the earlier "Header override rejected as
+ * fragile" decision in §S.13.14): the override is narrow — one conditional,
+ * one DOM tree — and reuses Starlight's own Search + ThemeSelect via
+ * virtual modules, so a Starlight upgrade only breaks us if those
+ * components' *public surface* changes (rare and noisy when it does).
+ * The benefit — a single, coherent header on every marketing surface —
+ * outweighs the upgrade-fragility risk.
+ *
+ * Option-2 escape hatch (delete Starlight entirely): this file is on the
+ * rewrite list alongside MarketingShell.astro, tokens/aliases.css, and
+ * SocialIconsOverride.astro. The unified-nav branch of this file IS the
+ * post-Starlight header, so the migration mostly becomes "delete the
+ * non-splash branch + replace Search/ThemeSelect imports".
+ *
+ * Related: project-design.md §S.13.6.1 (new), §S.13.14 (decision reversal).
+ * Backs: AC31, AC32, AC33, AC34, AC36.
+ */
+import config from 'virtual:starlight/user-config';
+
+import LanguageSelect from 'virtual:starlight/components/LanguageSelect';
+import Search from 'virtual:starlight/components/Search';
+import SiteTitle from 'virtual:starlight/components/SiteTitle';
+import SocialIcons from 'virtual:starlight/components/SocialIcons';
+import ThemeSelect from 'virtual:starlight/components/ThemeSelect';
+
+import AuthControls from './AuthControls.astro';
+import ShortcutsDialog from './ShortcutsDialog.astro';
+import SignInModal from './SignInModal.astro';
+
+const { entry } = Astro.locals.starlightRoute;
+const isSplash = entry.data.template === 'splash';
+
+// Mirror of the gate in Starlight's own Header.astro.
+const shouldRenderSearch =
+  config.pagefind ||
+  config.components.Search !== '@astrojs/starlight/components/Search.astro';
+
+// Single source of truth for the top-nav section links on splash pages.
+// Mirrors astro.config.mjs sidebar but is intentionally flatter — splash
+// pages need a horizontal nav, not a tree. Order ranks by how often
+// newcomers reach for them.
+// `external: true` swaps the rendered <a> to target="_blank" so AgentNews
+// opens in a new tab and the user keeps the hub's navigation context.
+// `desktopAsIcon: true` lifts the entry out of the horizontal section
+// list on desktop and into the right-side actions cluster as an
+// icon-only affordance. Mobile drawer still renders it as a labeled
+// link so first-time visitors aren't hunting for a glyph.
+const navLinks = [
+  { label: 'Foundations', href: '/start-here/foundations/', external: false },
+  { label: 'Day 1',       href: '/start-here/day-1/',       external: false },
+  { label: 'Use Cases',   href: '/use-cases/',              external: false },
+  { label: 'Tips',        href: '/tips/',                   external: false },
+  // Opens the Shortcuts modal instead of navigating — same behaviour as the
+  // homepage pill, so "Shortcuts" means one thing everywhere. The <dialog>
+  // is mounted at the bottom of this component, which Starlight renders as
+  // the Header override on every page, so the trigger always has a target.
+  { label: 'Shortcuts',   href: '#',                        external: false, modal: true },
+  { label: 'Skills',      href: '/skills/',                 external: false },
+  { label: 'Glossary',    href: '/glossary/',               external: false },
+  { label: 'News ↗',      href: 'https://the-agent-daily.org/', external: true },
+  { label: 'Sandbox ↗',   href: 'https://claude-code-sandbox.azurewebsites.net/', external: true },
+  { label: 'My Pins',     href: '/my-pins/',                external: false, desktopAsIcon: true },
+] as const;
+
+const desktopSectionLinks = navLinks.filter((l) => !('desktopAsIcon' in l) || !l.desktopAsIcon);
+
+const currentPath = Astro.url.pathname;
+function isCurrent(href: string): boolean {
+  if (href === '/' && currentPath === '/') return true;
+  if (href !== '/' && currentPath.startsWith(href)) return true;
+  return false;
+}
+
+// BASE_URL is '/' locally and '/ai-hub/' on GitHub Pages (set by
+// PUBLIC_BASE in the deploy workflow). Used to resolve the brand link
+// correctly under both base paths — Astro does
+// NOT auto-prefix raw `<a href="/">` or `<img src="/public-asset">`,
+// only its own bundled imports.
+const base = import.meta.env.BASE_URL;
+---
+
+{isSplash ? (
+  <nav
+    class="hub-topnav"
+    aria-label="Primary"
+    data-hub-topnav
+  >
+    <div class="hub-topnav__inner">
+      <a class="hub-topnav__brand" href={base} aria-label="AI Hub home">
+        <span class="hub-topnav__brand-text">AI Hub</span>
+      </a>
+
+      <ul class="hub-topnav__links" role="list">
+        {desktopSectionLinks.map((link) => (
+          <li>
+            {'modal' in link && link.modal ? (
+              <button type="button" class="hub-topnav__modal-link" data-shortcuts-open aria-haspopup="dialog">
+                {link.label}
+              </button>
+            ) : (
+              <a
+                href={link.href}
+                target={link.external ? '_blank' : undefined}
+                rel={link.external ? 'noopener' : undefined}
+                data-current={!link.external && isCurrent(link.href) ? 'true' : undefined}
+                aria-current={!link.external && isCurrent(link.href) ? 'page' : undefined}
+              >
+                {link.label}
+              </a>
+            )}
+          </li>
+        ))}
+      </ul>
+
+      <div class="hub-topnav__actions">
+        {shouldRenderSearch && (
+          <div class="hub-topnav__search">
+            <Search />
+          </div>
+        )}
+        {/* My Pins — icon-only on desktop. Same pin glyph as PinButton so
+            users who've pinned an item recognise the shape instantly. */}
+        <a
+          class="hub-topnav__pins"
+          href="/my-pins/"
+          aria-label="Your pins"
+          title="Your pins"
+          data-current={isCurrent('/my-pins/') ? 'true' : undefined}
+          aria-current={isCurrent('/my-pins/') ? 'page' : undefined}
+        >
+          <svg
+            aria-hidden="true"
+            width="16"
+            height="16"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.75"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <path d="M12 17v5" />
+            <path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z" />
+          </svg>
+        </a>
+        <AuthControls />
+        <div class="hub-topnav__theme" title="Switch theme" aria-label="Switch theme">
+          <ThemeSelect />
+        </div>
+      </div>
+
+      <button
+        type="button"
+        class="hub-topnav__toggle"
+        data-hub-topnav-toggle
+        aria-label="Open navigation menu"
+        aria-expanded="false"
+        aria-controls="hub-topnav-drawer"
+      >
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <line x1="3" y1="6" x2="21" y2="6" />
+          <line x1="3" y1="12" x2="21" y2="12" />
+          <line x1="3" y1="18" x2="21" y2="18" />
+        </svg>
+      </button>
+    </div>
+
+    <div
+      id="hub-topnav-drawer"
+      class="hub-topnav__drawer"
+      data-hub-topnav-drawer
+      hidden
+    >
+      <ul role="list">
+        {navLinks.map((link) => (
+          <li>
+            {'modal' in link && link.modal ? (
+              <button type="button" class="hub-topnav__modal-link" data-shortcuts-open aria-haspopup="dialog">
+                {link.label}
+              </button>
+            ) : (
+              <a
+                href={link.href}
+                target={link.external ? '_blank' : undefined}
+                rel={link.external ? 'noopener' : undefined}
+                data-current={!link.external && isCurrent(link.href) ? 'true' : undefined}
+                aria-current={!link.external && isCurrent(link.href) ? 'page' : undefined}
+              >
+                {link.label}
+              </a>
+            )}
+          </li>
+        ))}
+      </ul>
+    </div>
+  </nav>
+
+  <SignInModal />
+  <ShortcutsDialog />
+) : (
+  <div class="header">
+    <div class="title-wrapper sl-flex">
+      <SiteTitle />
+    </div>
+    <div class="sl-flex print:hidden">
+      {shouldRenderSearch && <Search />}
+    </div>
+    <div class="sl-hidden md:sl-flex print:hidden right-group">
+      <div class="sl-flex social-icons">
+        <SocialIcons />
+      </div>
+      <ThemeSelect />
+      <LanguageSelect />
+    </div>
+  </div>
+)}
+
+<script>
+  // Mobile drawer toggle for the splash unified nav. No-op on content-detail
+  // pages (the drawer DOM doesn't render there).
+  function initTopnav() {
+    const toggle = document.querySelector<HTMLButtonElement>('[data-hub-topnav-toggle]');
+    const drawer = document.querySelector<HTMLElement>('[data-hub-topnav-drawer]');
+    if (!toggle || !drawer) return;
+
+    function setOpen(open: boolean) {
+      toggle!.setAttribute('aria-expanded', open ? 'true' : 'false');
+      toggle!.setAttribute('aria-label', open ? 'Close navigation menu' : 'Open navigation menu');
+      if (open) {
+        drawer!.hidden = false;
+        // next frame so the CSS transition runs
+        requestAnimationFrame(() => drawer!.setAttribute('data-open', 'true'));
+      } else {
+        drawer!.removeAttribute('data-open');
+        // wait for the transition before hiding
+        setTimeout(() => { drawer!.hidden = true; }, 180);
+      }
+    }
+
+    toggle.addEventListener('click', () => {
+      const open = toggle.getAttribute('aria-expanded') === 'true';
+      setOpen(!open);
+    });
+    drawer.addEventListener('click', (e) => {
+      if ((e.target as HTMLElement).tagName === 'A') setOpen(false);
+    });
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && toggle.getAttribute('aria-expanded') === 'true') setOpen(false);
+    });
+    document.addEventListener('click', (e) => {
+      if (!(e.target instanceof Node)) return;
+      if (toggle.getAttribute('aria-expanded') !== 'true') return;
+      if (toggle.contains(e.target) || drawer.contains(e.target)) return;
+      setOpen(false);
+    });
+  }
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', initTopnav, { once: true });
+  } else {
+    initTopnav();
+  }
+</script>
+
+<style>
+  /* Default Starlight header styles — copied verbatim from
+   * @astrojs/starlight/components/Header.astro@0.39.x so that content-detail
+   * pages render identically to upstream. If a Starlight upgrade changes
+   * the default Header styling, mirror those changes here. */
+  @layer starlight.core {
+    .header {
+      display: flex;
+      gap: var(--sl-nav-gap);
+      justify-content: space-between;
+      align-items: center;
+      height: 100%;
+    }
+
+    .title-wrapper {
+      overflow: clip;
+      padding: 0.25rem;
+      margin: -0.25rem;
+      min-width: 0;
+    }
+
+    .right-group,
+    .social-icons {
+      gap: 1rem;
+      align-items: center;
+    }
+    .social-icons::after {
+      content: '';
+      height: 2rem;
+      border-inline-end: 1px solid var(--sl-color-gray-5);
+    }
+
+    @media (min-width: 50rem) {
+      :global(:root[data-has-sidebar]) {
+        --__sidebar-pad: calc(2 * var(--sl-nav-pad-x));
+      }
+      :global(:root:not([data-has-toc])) {
+        --__toc-width: 0rem;
+      }
+      .header {
+        --__sidebar-width: max(0rem, var(--sl-content-inline-start, 0rem) - var(--sl-nav-pad-x));
+        --__main-column-fr: calc(
+          (
+              100% + var(--__sidebar-pad, 0rem) - var(--__toc-width, var(--sl-sidebar-width)) -
+                (2 * var(--__toc-width, var(--sl-nav-pad-x))) - var(--sl-content-inline-start, 0rem) -
+                var(--sl-content-width)
+            ) / 2
+        );
+        display: grid;
+        grid-template-columns:
+          minmax(
+            calc(var(--__sidebar-width) + max(0rem, var(--__main-column-fr) - var(--sl-nav-gap))),
+            auto
+          )
+          1fr
+          auto;
+        align-content: center;
+      }
+    }
+  }
+
+  /* Unified nav on splash pages.
+   *
+   * Design contract (2026-05-19 refinement, Linear/Vercel/Stripe anchor):
+   *   - Single 32px row of action controls on the right (search, auth, theme).
+   *     No competing button shapes; everything snaps to the same height.
+   *   - Brand wordmark only — no decorative dot.
+   *   - Section links: slim text with subtle hover, no boxed pills.
+   *   - Search: compact icon + ⌘K chip, max ~10rem wide.
+   *   - Theme: icon-only (no "Auto" text), inherits Starlight's <select> JS.
+   *
+   * Lives at @layer hub.components which sits ABOVE starlight.core in the
+   * cascade (per tokens/layers.css), so reuses of Starlight's Search and
+   * ThemeSelect can be restyled here without !important.
+   */
+  @layer hub.components {
+    .hub-topnav {
+      background: color-mix(in srgb, var(--hub-color-bg-canvas) 92%, transparent);
+      backdrop-filter: saturate(180%) blur(10px);
+      -webkit-backdrop-filter: saturate(180%) blur(10px);
+      /* No border-bottom: Starlight's outer <header class="header"> in
+       * PageFrame.astro already has a 1px hairline. Adding one here too
+       * produced a doubled 2px line that read as a visual error. */
+      width: 100%;
+      height: 100%;
+    }
+    .hub-topnav__inner {
+      display: flex;
+      align-items: center;
+      gap: var(--hub-sp-6);
+      max-width: 88rem;
+      margin-inline: auto;
+      height: 100%;
+      padding: 0 var(--hub-sp-4);
+    }
+    @media (min-width: 40rem) {
+      .hub-topnav__inner { padding-inline: var(--hub-sp-6); }
+    }
+
+    .hub-topnav__brand {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--hub-sp-3);
+      font-family: var(--hub-type-body);
+      font-weight: var(--hub-fw-semibold);
+      font-size: var(--hub-fs-md);
+      color: var(--hub-color-fg-primary);
+      text-decoration: none;
+      letter-spacing: var(--hub-ls-tight);
+      white-space: nowrap;
+      transition: opacity var(--hub-dur-fast) var(--hub-ease-out);
+    }
+    .hub-topnav__brand:hover { opacity: 0.85; }
+    .hub-topnav__brand:focus-visible {
+      outline: none;
+      box-shadow: var(--hub-sh-focus-ring);
+      border-radius: var(--hub-r-sm);
+    }
+
+    .hub-topnav__links {
+      display: none;
+      flex: 1;
+      gap: var(--hub-sp-0-5);
+      margin: 0;
+      padding: 0;
+      list-style: none;
+      justify-content: flex-start;
+      flex-wrap: nowrap;
+    }
+    @media (min-width: 64rem) {
+      .hub-topnav__links { display: inline-flex; }
+    }
+    .hub-topnav__links a,
+    .hub-topnav__links .hub-topnav__modal-link {
+      display: inline-flex;
+      align-items: center;
+      height: 32px;
+      padding-inline: var(--hub-sp-2-5);
+      font-family: var(--hub-type-body);
+      font-size: var(--hub-fs-sm);
+      font-weight: var(--hub-fw-medium);
+      color: var(--hub-color-fg-secondary);
+      text-decoration: none;
+      border-radius: var(--hub-r-md);
+      white-space: nowrap;
+      transition:
+        background-color var(--hub-dur-fast) var(--hub-ease-out),
+        color            var(--hub-dur-fast) var(--hub-ease-out);
+    }
+    .hub-topnav__links .hub-topnav__modal-link {
+      /* Buttons inherit none of the above by default. */
+      border: 0;
+      background: none;
+      cursor: pointer;
+      font: inherit;
+      font-family: var(--hub-type-body);
+      font-size: var(--hub-fs-sm);
+      font-weight: var(--hub-fw-medium);
+      color: var(--hub-color-fg-secondary);
+      appearance: none;
+    }
+    .hub-topnav__links a:hover,
+    .hub-topnav__links .hub-topnav__modal-link:hover {
+      color: var(--hub-color-fg-primary);
+      background: var(--hub-color-bg-surface-hover);
+    }
+    .hub-topnav__links a[data-current='true'] {
+      color: var(--hub-color-fg-primary);
+      font-weight: var(--hub-fw-semibold);
+    }
+    .hub-topnav__links a[data-current='true']::after {
+      content: '';
+      display: block;
+      width: 4px;
+      height: 4px;
+      margin-left: var(--hub-sp-1-5);
+      border-radius: var(--hub-r-full);
+      background: var(--hub-color-accent);
+    }
+    .hub-topnav__links a:focus-visible,
+    .hub-topnav__links .hub-topnav__modal-link:focus-visible {
+      outline: none;
+      box-shadow: var(--hub-sh-focus-ring);
+    }
+
+    /* ── Right-side action cluster ───────────────────────────────────────
+     * Single 32px row. All children snap to the same height for visual
+     * rhythm. Search + auth + theme. */
+    .hub-topnav__actions {
+      display: none;
+      align-items: center;
+      gap: var(--hub-sp-2);
+      margin-left: auto;
+      height: 32px;
+    }
+    @media (min-width: 64rem) {
+      .hub-topnav__actions { display: inline-flex; }
+    }
+
+    /* ── My Pins — icon-only anchor in the actions cluster ──────────────
+     * 32px square, matches the height of search trigger / Sign in /
+     * ThemeSelect. Same pin glyph users see on every pinnable item, so
+     * the visual association is preloaded. Border-on-hover only — keeps
+     * the bar quiet by default. */
+    .hub-topnav__pins {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 32px;
+      height: 32px;
+      border-radius: var(--hub-r-md);
+      border: 1px solid transparent;
+      color: var(--hub-color-fg-secondary);
+      text-decoration: none;
+      transition:
+        background-color var(--hub-dur-fast) var(--hub-ease-out),
+        color            var(--hub-dur-fast) var(--hub-ease-out),
+        border-color     var(--hub-dur-fast) var(--hub-ease-out);
+    }
+    .hub-topnav__pins:hover {
+      color: var(--hub-color-fg-primary);
+      background: var(--hub-color-bg-surface-hover);
+      border-color: var(--hub-color-border-default);
+    }
+    .hub-topnav__pins:focus-visible {
+      outline: none;
+      box-shadow: var(--hub-sh-focus-ring);
+    }
+    .hub-topnav__pins[data-current='true'] {
+      color: var(--hub-color-accent);
+      background: var(--hub-color-accent-bg);
+      border-color: var(--hub-color-accent);
+    }
+
+    /* ── Pagefind search trigger — compact ────────────────────────────
+     * Selector targets the <button data-open-modal> rendered by
+     * @astrojs/starlight/components/Search.astro. Reset Starlight's
+     * sprawling 22rem-wide pill into a tight icon + ⌘K chip.
+     *
+     * Fully-global selectors (:global() wrapping the whole chain) + key
+     * properties marked !important so production CSS load order can't let
+     * Starlight's defaults win (height, font-size, border-color, padding).
+     * See the ⌘K rule below for the same pattern + reasoning. */
+    :global(.hub-topnav__search site-search) {
+      display: inline-flex;
+      align-items: center;
+    }
+    :global(.hub-topnav__search button[data-open-modal]) {
+      height: 32px !important;
+      width: auto;
+      max-width: none;
+      min-width: 9.5rem;
+      padding: 1px var(--hub-sp-2) 1px var(--hub-sp-2-5) !important;
+      gap: var(--hub-sp-2);
+      border: 1px solid var(--hub-color-border-subtle) !important;
+      border-radius: var(--hub-r-md);
+      background: var(--hub-color-bg-surface) !important;
+      color: var(--hub-color-fg-muted) !important;
+      font-family: var(--hub-type-body);
+      font-size: var(--hub-fs-sm) !important;
+      font-weight: var(--hub-fw-normal);
+      transition:
+        border-color var(--hub-dur-fast) var(--hub-ease-out),
+        color        var(--hub-dur-fast) var(--hub-ease-out),
+        background-color var(--hub-dur-fast) var(--hub-ease-out);
+    }
+    :global(.hub-topnav__search button[data-open-modal]:hover) {
+      border-color: var(--hub-color-border-default) !important;
+      color: var(--hub-color-fg-primary) !important;
+      background: var(--hub-color-bg-surface-hover) !important;
+    }
+    :global(.hub-topnav__search button[data-open-modal] svg) {
+      width: 14px !important;
+      height: 14px !important;
+      --sl-icon-size: 14px;
+    }
+    /* Hide the ⌘K keyboard hint inside the search trigger.
+       The hint reads as Mac-only and as visual noise for non-developers.
+       The button still opens Pagefind on click; the shortcut still works.
+       Fully-global selector (Astro `:global(…)` wrapping the whole chain,
+       plus `!important`) so the rule still beats Starlight's display:flex
+       on the kbd in the production CSS bundle. Locally the dev CSS load
+       order was kind to the partially-scoped form; prod was not. */
+    :global(.hub-topnav__search button[data-open-modal] > kbd) {
+      display: none !important;
+    }
+
+    /* ── Theme toggle — icon-only ─────────────────────────────────────
+     * Starlight's ThemeSelect renders <starlight-theme-select> wrapping
+     * <label><Icon/><select/><Icon/></label>. We restyle the label as a
+     * 32px square icon button, hide the <select>'s displayed text via
+     * width clipping + transparent color (options inside the dropdown
+     * keep their own readable color from starlight.core CSS). */
+    .hub-topnav__theme :global(starlight-theme-select) {
+      display: inline-flex;
+      align-items: center;
+    }
+    .hub-topnav__theme :global(starlight-theme-select > label) {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 32px;
+      height: 32px;
+      gap: 0;
+      padding: 0;
+      border: 1px solid var(--hub-color-border-subtle);
+      border-radius: var(--hub-r-md);
+      background: var(--hub-color-bg-surface);
+      color: var(--hub-color-fg-secondary);
+      cursor: pointer;
+      transition:
+        border-color var(--hub-dur-fast) var(--hub-ease-out),
+        color        var(--hub-dur-fast) var(--hub-ease-out),
+        background-color var(--hub-dur-fast) var(--hub-ease-out);
+    }
+    .hub-topnav__theme :global(starlight-theme-select > label:hover) {
+      border-color: var(--hub-color-border-default);
+      color: var(--hub-color-fg-primary);
+      background: var(--hub-color-bg-surface-hover);
+    }
+    .hub-topnav__theme :global(starlight-theme-select select) {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      margin: 0;
+      padding: 0;
+      color: transparent;
+      background: transparent;
+      cursor: pointer;
+    }
+    /* Hide the trailing caret — icon-only buttons don't need one. */
+    .hub-topnav__theme :global(starlight-theme-select > label .caret) {
+      display: none;
+    }
+    .hub-topnav__theme :global(starlight-theme-select > label .label-icon) {
+      position: static;
+      transform: none;
+      width: 16px;
+      height: 16px;
+      --sl-icon-size: 16px;
+    }
+
+    /* ── Mobile hamburger ─────────────────────────────────────────────── */
+    .hub-topnav__toggle {
+      margin-left: auto;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 32px;
+      height: 32px;
+      padding: 0;
+      border: 1px solid var(--hub-color-border-subtle);
+      border-radius: var(--hub-r-md);
+      background: var(--hub-color-bg-surface);
+      color: var(--hub-color-fg-primary);
+      cursor: pointer;
+      transition:
+        background-color var(--hub-dur-fast) var(--hub-ease-out),
+        border-color     var(--hub-dur-fast) var(--hub-ease-out);
+    }
+    .hub-topnav__toggle:hover {
+      background: var(--hub-color-bg-surface-hover);
+      border-color: var(--hub-color-border-default);
+    }
+    .hub-topnav__toggle:focus-visible {
+      outline: none;
+      box-shadow: var(--hub-sh-focus-ring);
+    }
+    @media (min-width: 64rem) {
+      .hub-topnav__toggle { display: none; }
+    }
+
+    .hub-topnav__drawer {
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: 100%;
+      border-top: 1px solid var(--hub-color-border-subtle);
+      background: var(--hub-color-bg-canvas);
+      max-height: 0;
+      overflow: hidden;
+      opacity: 0;
+      transition:
+        max-height var(--hub-dur-base) var(--hub-ease-out),
+        opacity    var(--hub-dur-base) var(--hub-ease-out);
+    }
+    .hub-topnav__drawer[data-open='true'] {
+      max-height: 70vh;
+      opacity: 1;
+    }
+    .hub-topnav__drawer ul {
+      margin: 0;
+      padding: var(--hub-sp-2) var(--hub-sp-4);
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: var(--hub-sp-1);
+    }
+    .hub-topnav__drawer a {
+      display: block;
+      padding: var(--hub-sp-3) var(--hub-sp-3);
+      font-family: var(--hub-type-body);
+      font-size: var(--hub-fs-md);
+      font-weight: var(--hub-fw-medium);
+      color: var(--hub-color-fg-primary);
+      text-decoration: none;
+      border-radius: var(--hub-r-md);
+    }
+    .hub-topnav__drawer a:hover {
+      background: var(--hub-color-bg-surface-hover);
+    }
+    .hub-topnav__drawer a[data-current='true'] {
+      color: var(--hub-color-accent-fg);
+      background: var(--hub-color-accent-bg);
+      font-weight: var(--hub-fw-semibold);
+    }
+  }
+</style>
