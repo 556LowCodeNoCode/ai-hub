@@ -40,7 +40,7 @@ export interface SkillFrontmatter {
   when_to_use: string;
   install_command: string;
   skill_id: string;
-  origin: "internal" | "community" | "external";
+  origin: "community" | "external";
   category:
     | "workflow"
     | "code"
@@ -75,7 +75,7 @@ const REQUIRED_FIELDS: readonly (keyof SkillFrontmatter)[] = [
 ];
 
 const AUDIENCE_VALUES = ["beginner", "advanced", "both"] as const;
-const ORIGIN_VALUES = ["internal", "community", "external"] as const;
+const ORIGIN_VALUES = ["community", "external"] as const;
 const CATEGORY_VALUES = [
   "workflow",
   "code",

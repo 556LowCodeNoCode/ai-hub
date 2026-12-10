@@ -11,7 +11,7 @@ Colleagues new to Claude Code get one place for what the AI unit learned the har
 - **Foundations** and a five-step **Day 1** start;
 - **Use Cases:** worked examples of bank tasks, by business unit, for Mac and Windows;
 - **Tips**, by topic, including **Shortcuts**: every key combo explained in a pop-up wherever it appears;
-- **Skills:** vetted Claude Code skills with exact install steps, marked as built at the bank, official from Anthropic, or community;
+- **Skills:** vetted Claude Code skills with exact install steps, marked as official from Anthropic or community;
 - **Glossary:** every term defined once and explained in a pop-up wherever it appears;
 - **News**, which links out to The Agent Daily;
 - **My Pins:** save any item to your own GitHub account and find it again.

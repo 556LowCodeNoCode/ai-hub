@@ -46,7 +46,7 @@ Numbering matches the comment markers inside `pipeline/src/validators/skill.ts`:
 | 11 | `install_command` starts with one of: `/plugin marketplace add ` or `/plugin install `. | `install_command` | `type`, `prefix` |
 | 12 | `skill_id` matches `/^[a-z0-9-]+$/`. | `skill_id` | `pattern` |
 | 13 | `category` ∈ `{workflow, code, docs, integration, productivity, testing, other}`. | `category` | `enum` |
-| 14 | `origin` ∈ `{internal, community, external}`. | `origin` | `enum` |
+| 14 | `origin` ∈ `{community, external}`. | `origin` | `enum` |
 | 15 | `status` ∈ `{active, experimental, deprecated}`. | `status` | `enum` |
 | 16 | `maintainer` matches `^@[a-zA-Z0-9-]+$` OR appears in `config/maintainers.json::team_aliases[]`. | `maintainer` | `type`, `identity` |
 | 17 | File basename equals `<skill_id>.md`. | `skill_id` | `path-match` |

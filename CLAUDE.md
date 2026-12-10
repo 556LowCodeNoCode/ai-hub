@@ -27,8 +27,8 @@ Site dev server: 4321 (fallback 4322–4329).
 | Pillar | Files |
 |---|---|
 | Glossary | 54 |
-| Tips | 46 |
-| Skills | 13 |
+| Tips | 45 |
+| Skills | 11 |
 | Use Cases | 15 |
 | Journeys | 2 |
 <!-- /AUTO:counts -->

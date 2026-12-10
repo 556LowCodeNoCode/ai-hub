@@ -4,7 +4,7 @@
  *
  * Every row links through to /skills/{id}/ via the same
  * `listing-row--linked` + `listing-row__title-link` pattern tips uses.
- * Skills are grouped by origin; internal-origin rows carry a gold left border.
+ * Skills are grouped by origin.
  */
 import { getCollection } from 'astro:content';
 import MarketingShell from '../components/MarketingShell.astro';
@@ -65,12 +65,6 @@ function splitTitle(title: string, fallbackId: string): { command: string; expla
 }
 
 const GROUPS: Array<{ key: string; label: string; blurb: string; origin: string }> = [
-  {
-    key: 'internal',
-    label: 'Built at the bank',
-    blurb: 'Skills authored by the AI team — tuned for our codebase, conventions, and compliance constraints.',
-    origin: 'internal',
-  },
   {
     key: 'external',
     label: 'Official — from Anthropic',
@@ -143,7 +137,6 @@ const grouped = GROUPS.map((g) => ({
 
   {grouped.map((group) => {
     if (group.items.length === 0) return null;
-    const isInternalGroup = group.origin === 'internal';
     return (
       <section class="section section--listing" id={group.key}>
         <div class="wrap">
@@ -158,7 +151,7 @@ const grouped = GROUPS.map((g) => ({
                 <li>
                   <article
                     id={`skill-${entry.id}`}
-                    class={`listing-row listing-row--linked${isInternalGroup ? ' listing-row--internal' : ''}`}
+                    class="listing-row listing-row--linked"
                     data-audience={entry.data.audience}
                     data-topics={entry.data.category}
                   >
@@ -233,13 +226,11 @@ const grouped = GROUPS.map((g) => ({
             right padding on the eyebrow so they don't collide.
        The summary's 56rem readability cap is also lifted here, with a
        touch of right padding so the prose doesn't butt the meta block. */
-    #internal .listing-row,
     #external .listing-row,
     #community .listing-row {
       grid-template-columns: 1fr !important;
       position: relative;
     }
-    #internal .listing-row__meta,
     #external .listing-row__meta,
     #community .listing-row__meta {
       position: absolute;
@@ -247,24 +238,14 @@ const grouped = GROUPS.map((g) => ({
       right: 1.25rem;
       justify-self: unset;
     }
-    #internal .listing-row__eyebrow,
     #external .listing-row__eyebrow,
     #community .listing-row__eyebrow {
       padding-right: 22rem;  /* reserve space for the absolute-positioned meta */
     }
-    #internal .listing-row__summary,
     #external .listing-row__summary,
     #community .listing-row__summary {
       max-width: none !important;
       padding-right: 0.25rem;
-    }
-
-    /* ─── Internal-origin row accent (gold left edge) ──────── */
-    .listing-row--internal {
-      border-left: 3px solid #c79a3a !important;
-    }
-    .listing-row--internal:hover {
-      border-left-color: #c79a3a !important;
     }
   }
 </style>

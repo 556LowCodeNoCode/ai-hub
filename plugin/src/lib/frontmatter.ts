@@ -24,7 +24,7 @@ export interface SkillFrontmatter extends BaseFrontmatter {
   type: "skill";
   install_command: string;
   skill_id: string;
-  origin: "internal" | "community" | "external";
+  origin: "community" | "external";
   category: "workflow" | "code" | "docs" | "integration" | "productivity" | "testing" | "other";
   status: "active" | "experimental" | "deprecated";
   maintainer: string;
@@ -113,7 +113,7 @@ export function isBaseFrontmatter(
   return true;
 }
 
-const ORIGIN_VALUES = new Set(["internal", "community", "external"]);
+const ORIGIN_VALUES = new Set(["community", "external"]);
 const CATEGORY_VALUES = new Set(["workflow", "code", "docs", "integration", "productivity", "testing", "other"]);
 const STATUS_VALUES = new Set(["active", "experimental", "deprecated"]);
 
@@ -135,7 +135,7 @@ export function isSkillFrontmatter(
     problems.push("skill_id must match /^[a-z0-9-]+$/");
   }
   if (typeof data["origin"] !== "string" || !ORIGIN_VALUES.has(data["origin"])) {
-    problems.push("origin must be internal|community|external");
+    problems.push("origin must be community|external");
   }
   if (typeof data["category"] !== "string" || !CATEGORY_VALUES.has(data["category"])) {
     problems.push("category must be one of workflow|code|docs|integration|productivity|testing|other");

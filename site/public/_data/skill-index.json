@@ -111,26 +111,6 @@
         "onboarding",
         "productivity"
       ]
-    },
-    {
-      "slug": "team",
-      "title": "/team — multi-agent build orchestrator",
-      "audience": "both",
-      "topics": [
-        "workflow",
-        "orchestration",
-        "agents"
-      ]
-    },
-    {
-      "slug": "uat-panel",
-      "title": "uat-panel — User Acceptance Testing system",
-      "audience": "both",
-      "topics": [
-        "testing",
-        "qa",
-        "uat"
-      ]
     }
   ]
 }

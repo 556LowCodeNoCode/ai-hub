@@ -90,7 +90,6 @@ function audienceTooltip(a: string): string {
 }
 
 function originLabel(o: string): string {
-  if (o === 'internal') return 'Built at the bank';
   if (o === 'community') return 'From the community';
   // 2026-09-15 — `external` is reserved for Anthropic-maintained skills, so the
   // badge names the maintainer rather than saying the unhelpful word "external".
@@ -110,7 +109,6 @@ const nextSkill =
   currentIdx >= 0 && currentIdx < allSkills.length - 1 ? allSkills[currentIdx + 1] : allSkills[0];
 
 const heroSummary = entry.data.ai_summary;
-const isInternal = entry.data.origin === 'internal';
 ---
 
 <MarketingShell
@@ -121,7 +119,7 @@ const isInternal = entry.data.origin === 'internal';
   hero="none"
   mode="reader"
 >
-  <section class={`hero hero--stack${isInternal ? ' skill-hero--internal' : ''}`}>
+  <section class="hero hero--stack">
     <div class="wrap">
       <div class="hero__intro">
         <p class="skill-hero__crumbs">
@@ -169,7 +167,7 @@ const isInternal = entry.data.origin === 'internal';
 
     <article class="skill-body sl-markdown-content" set:html={bodyHtml} />
 
-    <aside class={`skill-install${isInternal ? ' skill-install--internal' : ''}`}>
+    <aside class="skill-install">
       <h2 class="skill-install__heading">Get this skill running</h2>
       <p class="skill-install__intro">
         Copy-paste into Claude Code. The marketplace + install steps run once per machine; the last one is how you call the skill day-to-day.
@@ -301,15 +299,6 @@ const isInternal = entry.data.origin === 'internal';
     }
     .skill-hero__external:hover { text-decoration: underline; }
 
-    /* Internal hero tints the very top band so the page reads as "team-built". */
-    .skill-hero--internal {
-      background: linear-gradient(
-        180deg,
-        color-mix(in srgb, #c79a3a 8%, var(--hub-surface, #ffffff)) 0%,
-        var(--hub-surface, #ffffff) 100%
-      );
-    }
-
     /* ─── Two-column reading layout ────────────────────────────── */
     .skill-layout {
       display: grid;
@@ -422,12 +411,6 @@ const isInternal = entry.data.origin === 'internal';
     @media (max-width: 900px) {
       .skill-install { grid-column: 1; position: static; }
     }
-    /* Internal install panel gets the gold accent so the team-built
-       skills read visually distinct from community ones. */
-    .skill-install--internal {
-      border-color: color-mix(in srgb, #c79a3a 35%, var(--hub-hairline, #ebeff5));
-      background: color-mix(in srgb, #c79a3a 4%, var(--hub-surface, #ffffff));
-    }
     .skill-install__heading {
       font-family: var(--hub-ff-serif, Newsreader, Georgia, serif) !important;
       font-weight: 500 !important;
@@ -474,9 +457,6 @@ const isInternal = entry.data.origin === 'internal';
       font-size: 0.72rem;
       font-weight: 700;
       letter-spacing: 0;
-    }
-    .skill-install--internal .skill-install__step-number {
-      background: #c79a3a;
     }
     .skill-install__step-hint {
       font-size: 0.65rem;

@@ -155,6 +155,5 @@ You'll need these in your first hour:
 - **Esc Esc** — opens the session-history scrubber so you can rewind several steps.
 - **`/compact`** — summarises the conversation so far. Use when the session is long but still on-task.
 - **`/clear`** — wipes the session. Use when switching to an unrelated task.
-- **Showing a screenshot** — macOS: ⌘C to capture a region to the clipboard, then **control V** to paste it into Claude. Windows: save to file, drag into terminal.
 
 The single most important key is Esc.

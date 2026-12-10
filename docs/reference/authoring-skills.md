@@ -49,13 +49,12 @@ Skills are catalogued from write-ups, and write-ups are wrong at a rate that wil
 
 **If you cannot verify a claim, omit it.** Do not hedge it into the page. Log it in `Issues - Pending Items.md` instead.
 
-## `origin` — what the three values mean here
+## `origin` — what the two values mean here
 
 The enum is frozen in `content.config.ts`; this is the agreed reading:
 
 | Value | Means | Renders as |
 |---|---|---|
-| `internal` | Authored by the AI team | *Built at the bank* (gold left border) |
 | `external` | Published and maintained by **Anthropic** | *Official — from Anthropic* |
 | `community` | Any other third party — an individual or an outside org | *From the community* |
 

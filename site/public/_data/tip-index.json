@@ -293,14 +293,6 @@
       ]
     },
     {
-      "slug": "workflow-1-team-or-gsd",
-      "title": "Two skills worth knowing — `/team` for one sitting, `gsd-*` for the long haul",
-      "audience": "both",
-      "topics": [
-        "workflow"
-      ]
-    },
-    {
       "slug": "workflow-at-and-bang",
       "title": "`@file` and `!command` — two prompt shortcuts every newcomer misses",
       "audience": "beginner",

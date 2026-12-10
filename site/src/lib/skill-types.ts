@@ -11,7 +11,7 @@
 // without short-circuiting — each rule emits a discrete `ValidationIssue` so
 // the UI can surface every problem at once.
 
-export type SkillOrigin = 'internal' | 'community' | 'external';
+export type SkillOrigin = 'community' | 'external';
 export type SkillCategory =
   | 'workflow'
   | 'code'

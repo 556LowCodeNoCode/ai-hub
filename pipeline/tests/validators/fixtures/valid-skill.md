@@ -14,7 +14,7 @@ ai_summary: A fictional skill used as a happy-path fixture for the CI validator.
 when_to_use: Use this fixture in tests that need a fully populated, happy-path frontmatter — exercises the validator's positive path without tripping any rule.
 install_command: /plugin marketplace add 556LowCodeNoCode/ai-hub
 skill_id: valid-skill
-origin: internal
+origin: community
 category: workflow
 status: active
 maintainer: "@chomovazuzana"

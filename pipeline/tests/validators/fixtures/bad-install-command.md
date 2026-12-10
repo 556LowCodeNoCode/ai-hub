@@ -13,7 +13,7 @@ ai_summary: install_command does not start with an allowed prefix — used to ex
 when_to_use: Use this fixture to exercise the AC19 install_command-prefix rule — every other field is well-formed so only that single rule fires.
 install_command: rm -rf /
 skill_id: bad-install-command
-origin: internal
+origin: community
 category: workflow
 status: active
 maintainer: "@chomovazuzana"

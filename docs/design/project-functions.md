@@ -48,7 +48,7 @@ Bank colleagues are starting with Claude Code over the next 6–12 months. The A
 - **Tone:** plainspoken and opinionated, written for a smart colleague who is new to Claude Code, with no hedging and no marketing voice.
 - **Verified claims only:** a shortcut is published only once it is confirmed in Claude Code itself, and a skill only after its source repo and install command have been checked. A claim that can't be verified is left out, not caveated.
 - **Every tip passes the beginner test:** what is it, when do I reach for it, what do I do next. A tip about config or syntax also shows how to ask Claude to do it.
-- **Skills show where they come from:** built at the bank, official from Anthropic, or from the community.
+- **Skills show where they come from:** official from Anthropic, or from the community.
 - **Nothing bank-confidential** is stored in the hub without compliance review, because the repo and site are public.
 - **The bank is never named.** Content, code and file names say "the bank".
 - **Pins belong to the user:** they live on the user's own GitHub account. The hub keeps no copy and no statistics.

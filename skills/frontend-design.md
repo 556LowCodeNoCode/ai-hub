@@ -22,7 +22,7 @@ worked_scenario: "Building a landing page for a new internal dashboard. Without 
 
 `frontend-design` is Anthropic's official skill for steering Claude away from default UI output. The default Claude aesthetic — symmetric cards, generic shadows, the same Tailwind palette every time — is recognisable from across the room. This skill pushes the model toward distinctive choices: unusual fonts, bolder colour palettes, atmospheric effects.
 
-Use it: when the visual outcome actually matters and you don't want the page to look obviously generated. Pairs well with `/team` for end-to-end feature work where the front end is part of the deliverable.
+Use it: when the visual outcome actually matters and you don't want the page to look obviously generated.
 
 ## Access
 

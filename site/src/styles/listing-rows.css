@@ -447,11 +447,6 @@
     color: var(--hub-muted, #5b6b80);
     border: 1px solid var(--hub-hairline, #ebeff5);
   }
-  .listing-pill--origin-internal {
-    background: color-mix(in srgb, #1d4ed8 8%, transparent);
-    color: #1d4ed8;
-    border: 1px solid color-mix(in srgb, #1d4ed8 25%, transparent);
-  }
   .listing-pill--origin-external {
     background: transparent;
     color: var(--hub-muted, #5b6b80);

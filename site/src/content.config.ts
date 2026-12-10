@@ -73,7 +73,7 @@ const skills = defineCollection({
     // helps a reader decide whether to install without reading the source.
     // No silent fallback: Zod fails the build if missing.
     when_to_use: z.string().min(1).max(220),
-    origin: z.enum(['internal', 'community', 'external']),
+    origin: z.enum(['community', 'external']),
     category: z.enum([
       'workflow',
       'code',

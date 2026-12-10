@@ -17,4 +17,4 @@ A branch is a parallel line of work in the same repo. The team's default branch 
 
 Why branches matter: you can experiment, make a mess, change your mind — without touching `main`. The branch is your sandbox.
 
-Day-to-day, you rarely create branches by hand. You ask Claude ("start a branch for this work") or use `/team` / `/gsd-*` skills, which handle branching as part of the workflow.
+Day-to-day, you rarely create branches by hand. You ask Claude ("start a branch for this work") or use the `/gsd-*` skills, which handle branching as part of the workflow.

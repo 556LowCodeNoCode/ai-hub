@@ -9,7 +9,7 @@ last_reviewed: "2026-06-02"
 external_link: "https://github.com/gsd-build/get-shit-done"
 deeper_link: https://github.com/gsd-build/get-shit-done
 ai_summary: A light-weight meta-prompting, context-engineering and spec-driven development system for Claude Code. A family of commands (`gsd:new-project`, `gsd:plan-phase`, `gsd:execute-phase`, `gsd:progress`, etc.) for managing multi-week projects with persistent `.planning/` state and per-phase artefacts.
-when_to_use: Use this for multi-week projects where you'll pause, resume, and need an audit trail. Persistent `.planning/` folder with roadmap and per-phase artefacts. Overkill for one-sitting work — try `/team` instead.
+when_to_use: Use this for multi-week projects where you'll pause, resume, and need an audit trail. Persistent `.planning/` folder with roadmap and per-phase artefacts. Overkill for one-sitting work.
 marketplace_command: "/plugin marketplace add gsd-build/get-shit-done"
 install_command: "/plugin install gsd@get-shit-done"
 skill_id: gsd
@@ -32,7 +32,7 @@ When it's right:
 - Traceability matters
 - You'll pause and resume
 
-When it's overkill: one-off scripts, single-sitting prototypes — use plain Claude Code or `/team` instead.
+When it's overkill: one-off scripts, single-sitting prototypes — use plain Claude Code instead.
 
 Common entry points: `/gsd:new-project`, `/gsd:plan-phase`, `/gsd:execute-phase`, `/gsd:progress`, `/gsd:help`. See `/hub-glossary gsd` for the broader framework explanation.
 
